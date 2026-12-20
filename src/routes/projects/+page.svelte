@@ -48,7 +48,7 @@
 </script>
 
 <Seo
-  title="Projects — {SITE.shortName}"
+  title="Projects - {SITE.shortName}"
   description="Selected web applications, Google Workspace bots, CMS platforms, and digital products by {SITE.name}."
   path="/projects"
 />
@@ -142,7 +142,7 @@
         </svg>
       </button>
       <img src={previewItem.image} alt={previewItem.title} />
-      <p>{previewItem.title} — {previewItem.categoryLabel}</p>
+      <p>{previewItem.title} - {previewItem.categoryLabel}</p>
     </div>
   {/if}
 </dialog>

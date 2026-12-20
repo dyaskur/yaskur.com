@@ -1,5 +1,5 @@
 /**
- * Yaskur.com — Events Data
+ * Yaskur.com - Events Data
  * ------------------------------------------------------------
  * Update your events list via Pull Request by editing this file.
  * Status ("upcoming" vs "past") is automatically derived from `date`
@@ -41,7 +41,7 @@ export const EVENTS: EventItem[] = [
     organizer: 'JogjaDevs (in partnership with UTY)',
     poster: '/images/events/bancakan-2026.jpg',
     summary:
-      'Exploring how to choose a pragmatic, resilient, and relevant tech stack in the AI era — looking beyond trends and hype.',
+      'Exploring how to choose a pragmatic, resilient, and relevant tech stack in the AI era, looking beyond trends and hype.',
     description:
       'A Talks Session at BANCAKAN 2026 by JogjaDevs ("software is now everyone\'s business."), representing the Vibe Coding from Cafe community. Diving into choosing the right tech stack in the AI era from a practical engineering perspective: when to adopt AI tooling, and how to maintain scalability, performance, and cost efficiency in production.',
     tags: ['AI Era', 'Tech Stack', 'Software Engineering', 'Vibe Coding from Cafe'],

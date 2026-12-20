@@ -139,7 +139,7 @@
         <span class="section-eyebrow">About Me</span>
         <h2 class="section-title section-title-left">I Am a Web Addict</h2>
         <p class="lead-text">
-          I am <strong>Dyas Yaskur</strong> — a quirky person with hilarious thoughts of things that are weird and strange, yet funny. Able to work under pressure without showing the pressure. Fast learner, ready for new challenges, and I believe every problem has its solution waiting to be solved.
+          I am <strong>Dyas Yaskur</strong>, a quirky person with hilarious thoughts of things that are weird and strange, yet funny. Able to work under pressure without showing the pressure. Fast learner, ready for new challenges, and I believe every problem has its solution waiting to be solved.
         </p>
         <p class="body-text">
           Based in Yogyakarta, Indonesia. I build scalable web platforms, manage cloud infrastructure, and love sharing practical engineering insights with developer communities.

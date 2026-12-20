@@ -28,7 +28,7 @@
 </script>
 
 <Seo
-  title="Events & Talks — {SITE.shortName}"
+  title="Events & Talks - {SITE.shortName}"
   description="Workshops, tech talks, meetups, and community sharing sessions by {SITE.name}."
   path="/events"
   jsonLd={eventsJsonLd}
@@ -40,7 +40,7 @@
       <span class="section-eyebrow">Community &amp; Sharing</span>
       <h1 class="page-title">Events &amp; Talks</h1>
       <p class="page-lead">
-        Workshops, tech talks, meetups, and community sharing sessions — automatically sorted into upcoming and past events.
+        Workshops, tech talks, meetups, and community sharing sessions, automatically sorted into upcoming and past events.
       </p>
     </div>
 

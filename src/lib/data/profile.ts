@@ -38,9 +38,9 @@ export interface QuoteItem {
 export const SITE = {
   name: 'Muhammad Dyas Yaskur',
   shortName: 'Yaskur',
-  title: 'Yaskur — Professional Web Developer & DevOps',
+  title: 'Yaskur - Professional Web Developer & DevOps',
   description:
-    'Muhammad Dyas Yaskur — Software Engineer, Web Developer, DevOps Engineer, and System Administrator based in Yogyakarta, Indonesia.',
+    'Muhammad Dyas Yaskur is a Software Engineer, Web Developer, DevOps Engineer, and System Administrator based in Yogyakarta, Indonesia.',
   url: 'https://yaskur.com',
   avatar: 'https://media.yaskur.com/file/src/hero.jpg',
   heroBg: 'https://media.yaskur.com/file/src/bg.jpg',
@@ -106,7 +106,7 @@ export const SERVICES: ServiceItem[] = [
     icon: 'bulb',
     title: 'Web & Apps Consultation',
     description:
-      'Facing architectural bottlenecks or scaling challenges? Reach out — Insha Allah I can help craft the right solution.'
+      'Facing architectural bottlenecks or scaling challenges? Reach out. Insha Allah I can help craft the right solution.'
   },
   {
     icon: 'server',

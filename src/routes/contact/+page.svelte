@@ -75,7 +75,7 @@
 </script>
 
 <Seo
-  title="Contact — {SITE.shortName}"
+  title="Contact - {SITE.shortName}"
   description="Get in touch with {SITE.name} for web engineering, DevOps consultation, or speaking invitations."
   path="/contact"
 />

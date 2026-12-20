@@ -15,8 +15,8 @@
 </script>
 
 <Seo
-  title="About — {SITE.shortName}"
-  description="About {SITE.name} — Software Engineer, Web Developer, DevOps & System Administrator in Yogyakarta."
+  title="About - {SITE.shortName}"
+  description="About {SITE.name}, Software Engineer, Web Developer, DevOps & System Administrator in Yogyakarta."
   path="/about"
   type="profile"
   jsonLd={personJsonLd}
@@ -29,7 +29,7 @@
         <span class="section-eyebrow">About Me</span>
         <h1 class="page-title">I'm {SITE.name}. I live in Yogyakarta, building reliable web systems.</h1>
         <p class="lead-text">
-          I am <strong>Dyas Yaskur</strong> — a quirky person with hilarious thoughts of things that are weird and strange, yet funny. Able to work under pressure without showing the pressure. Fast learner, ready for new challenges, and I believe every problem has its solution waiting to be solved.
+          I am <strong>Dyas Yaskur</strong>, a quirky person with hilarious thoughts of things that are weird and strange, yet funny. Able to work under pressure without showing the pressure. Fast learner, ready for new challenges, and I believe every problem has its solution waiting to be solved.
         </p>
         <p class="body-text">
           Over the past 10+ years, I have worked across backend engineering, full-stack web development, Linux server administration, DevOps automation, and security auditing for companies and digital teams.
