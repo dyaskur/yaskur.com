@@ -112,6 +112,10 @@ jobs:
               --json > "${OUT_FILE}"
           else
             DEPLOY_MODE="preview"
+            cat <<'EOF' > build/_headers
+          /*
+            X-Robots-Tag: noindex, nofollow
+          EOF
             npx --yes netlify-cli deploy \
               --no-build \
               --dir=build \
