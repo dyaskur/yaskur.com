@@ -321,7 +321,7 @@
       <div class="cta-copy">
         <span class="section-eyebrow">Custom Engineering</span>
         <h2>Have a product idea or an expensive SaaS workflow you want to optimize?</h2>
-        <p>From cost-saving internal platforms to Google Workspace add-ons and production web apps, let's build something pragmatic that delivers real results.</p>
+        <p>From cost-saving internal platforms to workflow automation and production web apps, let's build something pragmatic that delivers real results.</p>
       </div>
       <a href="/contact" class="btn btn-primary btn-lg">Get in Touch</a>
     </aside>
