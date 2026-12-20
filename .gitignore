@@ -7,3 +7,7 @@ build/
 !.env.example
 .DS_Store
 *.log
+shots/
+test-results/
+playwright-report/
+playwright-results*.json
