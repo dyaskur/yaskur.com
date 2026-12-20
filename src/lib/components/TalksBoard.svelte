@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
-  import { EVENTS, formatEventDate, getEventStatus, type EventItem } from '$lib/data/events';
+  import { TALKS, formatTalkDate, getTalkStatus, type TalkItem } from '$lib/data/talks';
 
   interface Props {
     compact?: boolean;
@@ -14,7 +14,7 @@
   let view = $state<'list' | 'grid'>('list');
   let now = $state(new Date());
 
-  let selectedEvent = $state<EventItem | null>(null);
+  let selectedTalk = $state<TalkItem | null>(null);
   let detailDialog = $state<HTMLDialogElement | null>(null);
   let lastTrigger: HTMLElement | null = null;
 
@@ -25,11 +25,11 @@
     return () => clearInterval(timer);
   });
 
-  const enrichedEvents = $derived(
-    EVENTS.map((ev) => ({
-      ...ev,
-      computedStatus: getEventStatus(ev, now),
-      dateParts: formatEventDate(ev.date)
+  const enrichedTalks = $derived(
+    TALKS.map((talk) => ({
+      ...talk,
+      computedStatus: getTalkStatus(talk, now),
+      dateParts: formatTalkDate(talk.date)
     })).sort((a, b) => {
       if (a.computedStatus !== b.computedStatus) {
         return a.computedStatus === 'upcoming' ? -1 : 1;
@@ -41,32 +41,32 @@
   );
 
   const counts = $derived({
-    all: enrichedEvents.length,
-    upcoming: enrichedEvents.filter((e) => e.computedStatus === 'upcoming').length,
-    past: enrichedEvents.filter((e) => e.computedStatus === 'past').length
+    all: enrichedTalks.length,
+    upcoming: enrichedTalks.filter((e) => e.computedStatus === 'upcoming').length,
+    past: enrichedTalks.filter((e) => e.computedStatus === 'past').length
   });
 
   const categories = $derived([
     'All',
-    ...Array.from(new Set(enrichedEvents.map((e) => e.category)))
+    ...Array.from(new Set(enrichedTalks.map((e) => e.category)))
   ]);
 
-  const filteredEvents = $derived.by(() => {
+  const filteredTalks = $derived.by(() => {
     const q = query.trim().toLowerCase();
-    return enrichedEvents.filter((ev) => {
-      if (statusFilter !== 'all' && ev.computedStatus !== statusFilter) return false;
-      if (categoryFilter !== 'All' && ev.category !== categoryFilter) return false;
+    return enrichedTalks.filter((talk) => {
+      if (statusFilter !== 'all' && talk.computedStatus !== statusFilter) return false;
+      if (categoryFilter !== 'All' && talk.category !== categoryFilter) return false;
       if (q) {
         const hay = [
-          ev.eventName ?? '',
-          ev.title,
-          ev.summary,
-          ev.location,
-          ev.organizer ?? '',
-          ev.affiliation ?? '',
-          ev.role,
-          ev.category,
-          ...ev.tags
+          talk.eventName ?? '',
+          talk.title,
+          talk.summary,
+          talk.location,
+          talk.organizer ?? '',
+          talk.affiliation ?? '',
+          talk.role,
+          talk.category,
+          ...talk.tags
         ]
           .join(' ')
           .toLowerCase();
@@ -77,10 +77,10 @@
   });
 
   const selectedMeta = $derived(
-    selectedEvent
+    selectedTalk
       ? {
-          status: getEventStatus(selectedEvent, now),
-          date: formatEventDate(selectedEvent.date)
+          status: getTalkStatus(selectedTalk, now),
+          date: formatTalkDate(selectedTalk.date)
         }
       : null
   );
@@ -89,37 +89,37 @@
     return Boolean(url && /^https?:\/\//i.test(url));
   }
 
-  async function openEvent(ev: EventItem, trigger?: EventTarget | null) {
+  async function openTalk(talk: TalkItem, trigger?: EventTarget | null) {
     lastTrigger = trigger instanceof HTMLElement ? trigger : (document.activeElement as HTMLElement | null);
-    selectedEvent = ev;
+    selectedTalk = talk;
     await tick();
     if (detailDialog && !detailDialog.open) {
       detailDialog.showModal();
     }
   }
 
-  function closeEvent() {
+  function closeTalk() {
     if (detailDialog?.open) {
       detailDialog.close();
     }
   }
 
   function handleDialogClose() {
-    selectedEvent = null;
+    selectedTalk = null;
     lastTrigger?.focus();
     lastTrigger = null;
   }
 
   function handleBackdropClick(e: MouseEvent) {
     if (e.target === detailDialog) {
-      closeEvent();
+      closeTalk();
     }
   }
 </script>
 
 {#if !compact}
-  <div class="events-toolbar">
-    <div class="events-status-tabs" role="group" aria-label="Filter events by status">
+  <div class="talks-toolbar">
+    <div class="talks-status-tabs" role="group" aria-label="Filter talks by status">
       <button
         type="button"
         class={['status-tab', { active: statusFilter === 'all' }]}
@@ -146,20 +146,20 @@
       </button>
     </div>
 
-    <div class="events-controls-right">
-      <div class="event-search">
+    <div class="talks-controls-right">
+      <div class="talk-search">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
         </svg>
         <input
           type="search"
           bind:value={query}
-          placeholder="Search event, topic, city..."
-          aria-label="Search events"
+          placeholder="Search talk, topic, city..."
+          aria-label="Search talks"
         />
       </div>
 
-      <div class="view-switcher" role="group" aria-label="Switch event layout">
+      <div class="view-switcher" role="group" aria-label="Switch talks layout">
         <button
           type="button"
           class={['view-btn', { active: view === 'list' }]}
@@ -191,7 +191,7 @@
   </div>
 
   {#if categories.length > 2}
-    <div class="event-categories" role="group" aria-label="Filter by category">
+    <div class="talk-categories" role="group" aria-label="Filter by category">
       {#each categories as cat}
         <button
           type="button"
@@ -206,117 +206,117 @@
   {/if}
 {/if}
 
-<div class={['events-container', { 'view-list': view === 'list', 'view-grid': view === 'grid' }]}>
-  {#if filteredEvents.length === 0}
-    <div class="events-empty">
-      <p><strong>No events found</strong> matching your filter.</p>
+<div class={['talks-container', { 'view-list': view === 'list', 'view-grid': view === 'grid' }]}>
+  {#if filteredTalks.length === 0}
+    <div class="talks-empty">
+      <p><strong>No talks found</strong> matching your filter.</p>
       <p class="empty-sub">Try clearing your search or switching to "All".</p>
     </div>
   {:else}
-    {#each filteredEvents as ev (ev.id)}
+    {#each filteredTalks as talk (talk.id)}
       <article
         class={[
-          'event-card',
-          { 'is-upcoming': ev.computedStatus === 'upcoming', 'has-poster': Boolean(ev.poster) }
+          'talk-card',
+          { 'is-upcoming': talk.computedStatus === 'upcoming', 'has-poster': Boolean(talk.poster) }
         ]}
       >
-        {#if ev.poster}
+        {#if talk.poster}
           <button
             type="button"
-            class="event-poster-thumb"
-            onclick={(e) => openEvent(ev, e.currentTarget)}
-            aria-label="View details for {ev.title}"
+            class="talk-poster-thumb"
+            onclick={(e) => openTalk(talk, e.currentTarget)}
+            aria-label="View details for {talk.title}"
           >
-            <img src={ev.poster} alt={ev.title} loading="lazy" />
-            <div class="event-date-pill">
-              <span class="event-day">{ev.dateParts.day}</span>
-              <span class="event-month-year">{ev.dateParts.monthYear}</span>
+            <img src={talk.poster} alt={talk.title} loading="lazy" />
+            <div class="talk-date-pill">
+              <span class="talk-day">{talk.dateParts.day}</span>
+              <span class="talk-month-year">{talk.dateParts.monthYear}</span>
             </div>
           </button>
         {:else}
-          <div class="event-date-box">
-            <span class="event-day">{ev.dateParts.day}</span>
-            <span class="event-month-year">{ev.dateParts.monthYear}</span>
+          <div class="talk-date-box">
+            <span class="talk-day">{talk.dateParts.day}</span>
+            <span class="talk-month-year">{talk.dateParts.monthYear}</span>
           </div>
         {/if}
 
-        <div class="event-body">
-          <div class="event-badges">
-            <span class="badge {ev.computedStatus === 'upcoming' ? 'badge-upcoming' : 'badge-past'}">
-              {#if ev.computedStatus === 'upcoming'}
+        <div class="talk-body">
+          <div class="talk-badges">
+            <span class="badge {talk.computedStatus === 'upcoming' ? 'badge-upcoming' : 'badge-past'}">
+              {#if talk.computedStatus === 'upcoming'}
                 <span class="dot-live"></span> Upcoming
               {:else}
                 Past
               {/if}
             </span>
-            <span class="badge badge-category">{ev.category}</span>
-            <span class="badge badge-role">{ev.role}</span>
-            {#if ev.affiliation}
-              <span class="badge badge-role">{ev.affiliation}</span>
+            <span class="badge badge-category">{talk.category}</span>
+            <span class="badge badge-role">{talk.role}</span>
+            {#if talk.affiliation}
+              <span class="badge badge-role">{talk.affiliation}</span>
             {/if}
           </div>
 
-          {#if ev.eventName}
-            <p class="event-series-label">{ev.eventName}</p>
+          {#if talk.eventName}
+            <p class="talk-series-label">{talk.eventName}</p>
           {/if}
 
-          <h3 class="event-title">
-            <button type="button" class="title-btn" onclick={(e) => openEvent(ev, e.currentTarget)}>
-              {ev.title}
+          <h3 class="talk-title">
+            <button type="button" class="title-btn" onclick={(e) => openTalk(talk, e.currentTarget)}>
+              {talk.title}
             </button>
           </h3>
 
-          <p class="event-summary">{ev.summary}</p>
+          <p class="talk-summary">{talk.summary}</p>
 
-          <div class="event-meta-row">
-            <span class="event-meta-item">
+          <div class="talk-meta-row">
+            <span class="talk-meta-item">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" />
               </svg>
-              {ev.location}
+              {talk.location}
             </span>
-            {#if ev.time}
-              <span class="event-meta-item">
+            {#if talk.time}
+              <span class="talk-meta-item">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" />
                 </svg>
-                {ev.time}
+                {talk.time}
               </span>
             {/if}
-            {#if ev.organizer}
-              <span class="event-meta-item">
+            {#if talk.organizer}
+              <span class="talk-meta-item">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" />
                   <path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />
                 </svg>
-                {ev.organizer}
+                {talk.organizer}
               </span>
             {/if}
           </div>
 
-          <div class="event-tags">
-            {#each ev.tags as tag}
-              <span class="event-tag">#{tag}</span>
+          <div class="talk-tags">
+            {#each talk.tags as tag}
+              <span class="talk-tag">#{tag}</span>
             {/each}
           </div>
         </div>
 
-        <div class="event-actions">
+        <div class="talk-actions">
           <button
             type="button"
             class="btn btn-outline btn-sm"
-            onclick={(e) => openEvent(ev, e.currentTarget)}
+            onclick={(e) => openTalk(talk, e.currentTarget)}
           >
             Details
           </button>
-          {#if ev.link}
+          {#if talk.link}
             <a
-              href={ev.link}
-              target={isExternal(ev.link) ? '_blank' : undefined}
-              rel={isExternal(ev.link) ? 'noopener noreferrer' : undefined}
+              href={talk.link}
+              target={isExternal(talk.link) ? '_blank' : undefined}
+              rel={isExternal(talk.link) ? 'noopener noreferrer' : undefined}
               class="btn btn-primary btn-sm"
             >
-              {ev.linkLabel ?? 'Info'}
+              {talk.linkLabel ?? 'Info'}
             </a>
           {/if}
         </div>
@@ -325,20 +325,20 @@
   {/if}
 </div>
 
-<!-- Native Event Detail Dialog (focus trap, Escape & focus restore built-in) -->
+<!-- Native Talk Detail Dialog (focus trap, Escape & focus restore built-in) -->
 <dialog
   bind:this={detailDialog}
   class="native-dialog"
-  aria-labelledby="eventModalTitle"
+  aria-labelledby="talkModalTitle"
   onclose={handleDialogClose}
   onclick={handleBackdropClick}
 >
-  {#if selectedEvent && selectedMeta}
+  {#if selectedTalk && selectedMeta}
     <div class="modal-dialog">
       <button
         type="button"
         class="modal-close"
-        onclick={closeEvent}
+        onclick={closeTalk}
         aria-label="Close modal"
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -346,29 +346,29 @@
         </svg>
       </button>
 
-      {#if selectedEvent.poster}
+      {#if selectedTalk.poster}
         <div class="modal-poster-wrap">
-          <img src={selectedEvent.poster} alt={selectedEvent.title} class="modal-poster" />
+          <img src={selectedTalk.poster} alt={selectedTalk.title} class="modal-poster" />
         </div>
       {/if}
 
-      <div class="event-badges">
+      <div class="talk-badges">
         <span class="badge {selectedMeta.status === 'upcoming' ? 'badge-upcoming' : 'badge-past'}">
           {#if selectedMeta.status === 'upcoming'}
             <span class="dot-live"></span> Upcoming
           {:else}
-            Past Event
+            Past Talk
           {/if}
         </span>
-        <span class="badge badge-category">{selectedEvent.category}</span>
-        <span class="badge badge-role">{selectedEvent.role}</span>
+        <span class="badge badge-category">{selectedTalk.category}</span>
+        <span class="badge badge-role">{selectedTalk.role}</span>
       </div>
 
-      {#if selectedEvent.eventName}
-        <p class="event-series-label">{selectedEvent.eventName}</p>
+      {#if selectedTalk.eventName}
+        <p class="talk-series-label">{selectedTalk.eventName}</p>
       {/if}
 
-      <h3 id="eventModalTitle" class="modal-title">{selectedEvent.title}</h3>
+      <h3 id="talkModalTitle" class="modal-title">{selectedTalk.title}</h3>
 
       <div class="modal-meta-grid">
         <div>
@@ -377,45 +377,45 @@
         </div>
         <div>
           <span class="modal-meta-label">Time</span>
-          <strong>{selectedEvent.time ?? 'TBA'}</strong>
+          <strong>{selectedTalk.time ?? 'TBA'}</strong>
         </div>
         <div>
           <span class="modal-meta-label">Location</span>
-          <strong>{selectedEvent.location}</strong>
+          <strong>{selectedTalk.location}</strong>
         </div>
         <div>
           <span class="modal-meta-label">Organizer</span>
-          <strong>{selectedEvent.organizer ?? '-'}</strong>
+          <strong>{selectedTalk.organizer ?? '-'}</strong>
         </div>
-        {#if selectedEvent.affiliation}
+        {#if selectedTalk.affiliation}
           <div class="full-span">
             <span class="modal-meta-label">Community Affiliation</span>
-            <strong>{selectedEvent.affiliation}</strong>
+            <strong>{selectedTalk.affiliation}</strong>
           </div>
         {/if}
       </div>
 
-      <p class="modal-desc">{selectedEvent.description ?? selectedEvent.summary}</p>
+      <p class="modal-desc">{selectedTalk.description ?? selectedTalk.summary}</p>
 
-      <div class="event-tags">
-        {#each selectedEvent.tags as tag}
-          <span class="event-tag">#{tag}</span>
+      <div class="talk-tags">
+        {#each selectedTalk.tags as tag}
+          <span class="talk-tag">#{tag}</span>
         {/each}
       </div>
 
       <div class="modal-footer-actions">
-        {#if selectedEvent.link}
+        {#if selectedTalk.link}
           <a
-            href={selectedEvent.link}
-            target={isExternal(selectedEvent.link) ? '_blank' : undefined}
-            rel={isExternal(selectedEvent.link) ? 'noopener noreferrer' : undefined}
-            onclick={closeEvent}
+            href={selectedTalk.link}
+            target={isExternal(selectedTalk.link) ? '_blank' : undefined}
+            rel={isExternal(selectedTalk.link) ? 'noopener noreferrer' : undefined}
+            onclick={closeTalk}
             class="btn btn-primary"
           >
-            {selectedEvent.linkLabel ?? 'Event Info'}
+            {selectedTalk.linkLabel ?? 'Talk Info'}
           </a>
         {/if}
-        <button type="button" class="btn btn-outline" onclick={closeEvent}>
+        <button type="button" class="btn btn-outline" onclick={closeTalk}>
           Close
         </button>
       </div>
@@ -424,7 +424,7 @@
 </dialog>
 
 <style>
-  .events-toolbar {
+  .talks-toolbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -433,7 +433,7 @@
     margin-bottom: 22px;
   }
 
-  .events-status-tabs {
+  .talks-status-tabs {
     display: inline-flex;
     padding: 4px;
     border-radius: var(--radius-pill);
@@ -472,13 +472,13 @@
     color: var(--accent);
   }
 
-  .events-controls-right {
+  .talks-controls-right {
     display: flex;
     align-items: center;
     gap: 10px;
   }
 
-  .event-search {
+  .talk-search {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -491,11 +491,11 @@
     min-width: 240px;
   }
 
-  .event-search:focus-within {
+  .talk-search:focus-within {
     border-color: var(--accent);
   }
 
-  .event-search input {
+  .talk-search input {
     border: none;
     background: transparent;
     outline: none;
@@ -531,7 +531,7 @@
     box-shadow: var(--shadow-sm);
   }
 
-  .event-categories {
+  .talk-categories {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
@@ -555,19 +555,19 @@
     font-weight: 600;
   }
 
-  .events-container.view-list {
+  .talks-container.view-list {
     display: flex;
     flex-direction: column;
     gap: 16px;
   }
 
-  .events-container.view-grid {
+  .talks-container.view-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     gap: 20px;
   }
 
-  .event-card {
+  .talk-card {
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
@@ -579,24 +579,24 @@
     transition: transform var(--transition), border-color var(--transition), box-shadow var(--transition);
   }
 
-  .event-card.has-poster {
+  .talk-card.has-poster {
     grid-template-columns: 164px 1fr auto;
   }
 
-  .event-card:hover {
+  .talk-card:hover {
     transform: translateY(-3px);
     border-color: var(--accent-border);
     box-shadow: var(--shadow-md);
   }
 
-  .events-container.view-grid .event-card,
-  .events-container.view-grid .event-card.has-poster {
+  .talks-container.view-grid .talk-card,
+  .talks-container.view-grid .talk-card.has-poster {
     grid-template-columns: 1fr;
     align-items: start;
     gap: 16px;
   }
 
-  .event-poster-thumb {
+  .talk-poster-thumb {
     position: relative;
     border-radius: 12px;
     overflow: hidden;
@@ -609,22 +609,22 @@
     width: 100%;
   }
 
-  .events-container.view-grid .event-poster-thumb {
+  .talks-container.view-grid .talk-poster-thumb {
     aspect-ratio: 16 / 10;
   }
 
-  .event-poster-thumb img {
+  .talk-poster-thumb img {
     width: 100%;
     height: 100%;
     object-fit: cover;
     transition: transform 0.45s ease;
   }
 
-  .event-poster-thumb:hover img {
+  .talk-poster-thumb:hover img {
     transform: scale(1.04);
   }
 
-  .event-date-pill {
+  .talk-date-pill {
     position: absolute;
     top: 10px;
     left: 10px;
@@ -638,7 +638,7 @@
     line-height: 1.1;
   }
 
-  .event-date-pill .event-day {
+  .talk-date-pill .talk-day {
     display: block;
     font-family: var(--font-display);
     font-size: 20px;
@@ -646,7 +646,7 @@
     color: var(--accent);
   }
 
-  .event-date-pill .event-month-year {
+  .talk-date-pill .talk-month-year {
     display: block;
     font-family: var(--font-mono);
     font-size: 10px;
@@ -655,7 +655,7 @@
     margin-top: 2px;
   }
 
-  .event-date-box {
+  .talk-date-box {
     width: 84px;
     padding: 12px 10px;
     border-radius: 12px;
@@ -664,7 +664,7 @@
     text-align: center;
   }
 
-  .event-badges {
+  .talk-badges {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
@@ -672,7 +672,7 @@
     margin-bottom: 8px;
   }
 
-  .event-series-label {
+  .talk-series-label {
     font-family: var(--font-mono);
     font-size: 12px;
     font-weight: 500;
@@ -682,7 +682,7 @@
     margin-bottom: 4px;
   }
 
-  .event-title {
+  .talk-title {
     font-size: 19px;
     font-weight: 700;
     margin-bottom: 6px;
@@ -702,13 +702,13 @@
     color: var(--accent);
   }
 
-  .event-summary {
+  .talk-summary {
     font-size: 14px;
     color: var(--text-muted);
     margin-bottom: 12px;
   }
 
-  .event-meta-row {
+  .talk-meta-row {
     display: flex;
     flex-wrap: wrap;
     gap: 16px;
@@ -717,24 +717,24 @@
     margin-bottom: 10px;
   }
 
-  .event-meta-item {
+  .talk-meta-item {
     display: inline-flex;
     align-items: center;
     gap: 6px;
   }
 
-  .event-meta-item svg {
+  .talk-meta-item svg {
     color: var(--accent);
     flex-shrink: 0;
   }
 
-  .event-tags {
+  .talk-tags {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
   }
 
-  .event-tag {
+  .talk-tag {
     font-family: var(--font-mono);
     font-size: 11.5px;
     padding: 2px 9px;
@@ -743,21 +743,21 @@
     color: var(--text-muted);
   }
 
-  .event-actions {
+  .talk-actions {
     display: flex;
     flex-direction: column;
     gap: 8px;
     min-width: 132px;
   }
 
-  .events-container.view-grid .event-actions {
+  .talks-container.view-grid .talk-actions {
     flex-direction: row;
     width: 100%;
     padding-top: 8px;
     border-top: 1px solid var(--border);
   }
 
-  .events-empty {
+  .talks-empty {
     text-align: center;
     padding: 48px 24px;
     border: 1px dashed var(--border);
@@ -848,28 +848,28 @@
   }
 
   @media (max-width: 768px) {
-    .events-container.view-grid,
+    .talks-container.view-grid,
     .modal-meta-grid {
       grid-template-columns: 1fr;
     }
 
-    .event-card,
-    .event-card.has-poster {
+    .talk-card,
+    .talk-card.has-poster {
       grid-template-columns: 1fr;
       gap: 16px;
     }
 
-    .event-poster-thumb {
+    .talk-poster-thumb {
       max-width: 240px;
     }
 
-    .event-actions {
+    .talk-actions {
       flex-direction: row;
       width: 100%;
     }
 
-    .events-controls-right,
-    .event-search {
+    .talks-controls-right,
+    .talk-search {
       width: 100%;
       min-width: 0;
     }

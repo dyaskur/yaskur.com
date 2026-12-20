@@ -8,7 +8,7 @@
     <nav class="footer-links" aria-label="Footer Navigation">
       <a href="/about">About</a>
       <a href="/projects">Projects</a>
-      <a href="/events">Events</a>
+      <a href="/talks">Talks</a>
       <a href="/contact">Contact</a>
     </nav>
     <p class="footer-copy">

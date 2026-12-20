@@ -41,6 +41,10 @@ Common types: `feat`, `fix`, `chore`, `docs`, `ci`, `refactor`, `style`, `test`.
 
 - **Never use em-dashes** (Unicode U+2014 or its HTML entities) anywhere in site copy, docs, scripts, or comments. Use commas, periods, colons, or a standard hyphen (`-`) instead.
 
+## URL Stability & SEO Rule
+
+- **Never change or remove existing public URL paths** (`/`, `/about`, `/projects`, `/talks`, `/contact`) without explicit user approval, so indexed pages and bookmarks never break. If a path change is ever explicitly approved, always add a permanent `301` redirect in `netlify.toml`.
+
 ## Contact Form & Netlify Notes
 
 - The contact form uses **Netlify Forms** via a static blueprint at `static/__forms.html`. Do not add `data-netlify="true"` to `src/routes/contact/+page.svelte` to avoid Svelte 5 hydration mismatches.

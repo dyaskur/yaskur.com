@@ -22,3 +22,15 @@
   to = "https://yaskur.com/:splat"
   status = 301
   force = true
+
+[[redirects]]
+  from = "/events"
+  to = "/talks"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/events/*"
+  to = "/talks"
+  status = 301
+  force = true
