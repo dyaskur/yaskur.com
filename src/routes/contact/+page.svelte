@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { SITE } from '$lib/data/profile';
   import SocialLinks from '$lib/components/SocialLinks.svelte';
   import Seo from '$lib/components/Seo.svelte';
@@ -12,6 +13,13 @@
   let statusText = $state('');
   let isError = $state(false);
   let emailInput = $state<HTMLInputElement | null>(null);
+
+  onMount(() => {
+    const paramSubject = new URLSearchParams(window.location.search).get('subject')?.trim();
+    if (paramSubject && !subject) {
+      subject = paramSubject;
+    }
+  });
 
   async function handleSubmit(e: SubmitEvent) {
     e.preventDefault();

@@ -10,11 +10,15 @@
   let detailDialog = $state<HTMLDialogElement | null>(null);
   let lastTrigger: HTMLElement | null = null;
 
+  let privateProject = $state<ProjectItem | null>(null);
+  let privateDialog = $state<HTMLDialogElement | null>(null);
+  let lastPrivateTrigger: HTMLElement | null = null;
+
   const tabs: { id: CategoryFilter; label: string }[] = [
     { id: 'all', label: 'All' },
     { id: 'workspace', label: 'Google Workspace' },
     { id: 'ai-oss', label: 'AI & Open Source' },
-    { id: 'enterprise', label: 'Client Systems' },
+    { id: 'systems', label: 'Custom Systems' },
     { id: 'mobile', label: 'Mobile' }
   ];
 
@@ -22,7 +26,7 @@
     all: PROJECTS.length,
     workspace: PROJECTS.filter((p) => p.category === 'workspace').length,
     'ai-oss': PROJECTS.filter((p) => p.category === 'ai-oss').length,
-    enterprise: PROJECTS.filter((p) => p.category === 'enterprise').length,
+    systems: PROJECTS.filter((p) => p.category === 'systems').length,
     mobile: PROJECTS.filter((p) => p.category === 'mobile').length
   });
 
@@ -57,14 +61,46 @@
     }
   }
 
+  async function openPrivateInfo(project: ProjectItem, trigger?: EventTarget | null) {
+    lastPrivateTrigger =
+      trigger instanceof HTMLElement ? trigger : (document.activeElement as HTMLElement | null);
+    privateProject = project;
+    await tick();
+    if (privateDialog && !privateDialog.open) {
+      privateDialog.showModal();
+    }
+  }
+
+  function closePrivateInfo() {
+    if (privateDialog?.open) {
+      privateDialog.close();
+    }
+  }
+
+  function handlePrivateDialogClose() {
+    privateProject = null;
+    lastPrivateTrigger?.focus();
+    lastPrivateTrigger = null;
+  }
+
+  function handlePrivateBackdropClick(e: MouseEvent) {
+    if (e.target === privateDialog) {
+      closePrivateInfo();
+    }
+  }
+
+  function contactUrlFor(project: ProjectItem) {
+    return `/contact?subject=${encodeURIComponent(`Inquiry: ${project.title}`)}`;
+  }
+
   function isLiveStatus(status: ProjectItem['status']) {
-    return status !== 'Private Client';
+    return status !== 'Private Client' && status !== 'Private App';
   }
 </script>
 
 <Seo
   title="Projects - {SITE.shortName}"
-  description="Shipped software products and engineering work by {SITE.name}: AICSbench, Robaca, custom email marketing infrastructure, and Google Workspace apps."
+  description="Shipped software products and custom systems by {SITE.name}: Absolute Poll, Abang Translator, Email Marketing System, Family Finance Tracking, AICSbench, Robaca, and Absolute Spin."
   path="/projects"
 />
 
@@ -80,6 +116,12 @@
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <rect x="2" y="4" width="20" height="16" rx="2" />
       <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+    </svg>
+  {:else if icon === 'wallet'}
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4" />
+      <path d="M3 5v14a2 2 0 0 0 2 2h16v-5" />
+      <path d="M18 12a2 2 0 0 0 0 4h4v-4Z" />
     </svg>
   {:else if icon === 'book'}
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -141,21 +183,6 @@
       </p>
     </div>
 
-    <div class="projects-stats" aria-label="Projects summary">
-      <div class="stat-card">
-        <span class="stat-value">1M+</span>
-        <span class="stat-label">Users on Google Workspace Apps</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-value">$2,000/mo</span>
-        <span class="stat-label">Client Cost Cut ($3k to $1k)</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-value">6</span>
-        <span class="stat-label">Shipped Products across 4 Platforms</span>
-      </div>
-    </div>
-
     <div class="filter-tabs" role="group" aria-label="Project categories">
       {#each tabs as tab}
         <button
@@ -205,6 +232,10 @@
             <h2>
               {#if project.links[0]}
                 <a href={project.links[0].url} target="_blank" rel="noopener noreferrer">{project.title}</a>
+              {:else if project.isPrivate}
+                <button type="button" class="title-btn" onclick={(e) => openPrivateInfo(project, e.currentTarget)}>
+                  {project.title}
+                </button>
               {:else}
                 {project.title}
               {/if}
@@ -252,10 +283,20 @@
                     <span>{link.label}</span>
                   </a>
                 {/each}
+              {:else if project.isPrivate}
+                <button
+                  type="button"
+                  class="btn btn-outline btn-sm private-link-btn"
+                  onclick={(e) => openPrivateInfo(project, e.currentTarget)}
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                  </svg>
+                  <span>Private App</span>
+                </button>
               {:else}
-                <span class="footer-note">
-                  {project.category === 'enterprise' ? 'Private Client System' : 'Google Workspace Marketplace'}
-                </span>
+                <span class="footer-note">Google Workspace Marketplace</span>
               {/if}
             </div>
 
@@ -363,6 +404,12 @@
         {/each}
       </div>
 
+      {#if selectedProject.isPrivate}
+        <p class="private-inline-note">
+          This is a private application and is not publicly accessible. If you would like to try a demo or ask questions about this project, please get in touch via the contact page.
+        </p>
+      {/if}
+
       <div class="modal-actions">
         {#each selectedProject.links as link}
           <a
@@ -375,9 +422,9 @@
             <span>{link.label}</span>
           </a>
         {/each}
-        {#if selectedProject.category === 'enterprise'}
-          <a href="/contact" class="btn btn-primary btn-sm" onclick={closeDetail}>
-            Discuss a similar project
+        {#if selectedProject.isPrivate}
+          <a href={contactUrlFor(selectedProject)} class="btn btn-primary btn-sm" onclick={closeDetail}>
+            Contact to Try or Ask
           </a>
         {/if}
         <button type="button" class="btn btn-outline btn-sm" onclick={closeDetail}>Close</button>
@@ -386,40 +433,63 @@
   {/if}
 </dialog>
 
+<!-- Private Application Info Dialog -->
+<dialog
+  bind:this={privateDialog}
+  class="project-modal-native"
+  aria-label={privateProject ? `${privateProject.title} private application info` : 'Private application info'}
+  onclose={handlePrivateDialogClose}
+  onclick={handlePrivateBackdropClick}
+>
+  {#if privateProject}
+    <div class="modal-dialog project-modal-card private-modal-card">
+      <button type="button" class="modal-close" onclick={closePrivateInfo} aria-label="Close private app info">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
+
+      <div class="modal-head">
+        <div class="project-icon-tile modal-icon-tile">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+          </svg>
+        </div>
+        <div class="modal-badges">
+          <span class="badge badge-past">Private Application</span>
+          <span class="badge badge-role">{privateProject.platform}</span>
+        </div>
+      </div>
+
+      <h2 class="modal-title">{privateProject.title}</h2>
+      <p class="private-modal-copy">
+        <strong>{privateProject.title}</strong> is a private application and is not publicly accessible. If you would like to try a demo, learn how it works, or ask questions about this project, feel free to reach out via the contact page.
+      </p>
+
+      <div class="modal-actions">
+        <a href={contactUrlFor(privateProject)} class="btn btn-primary btn-sm" onclick={closePrivateInfo}>
+          Contact Me
+        </a>
+        <button
+          type="button"
+          class="btn btn-outline btn-sm"
+          onclick={() => {
+            const p = privateProject;
+            closePrivateInfo();
+            if (p) openDetail(p);
+          }}
+        >
+          View Project Details
+        </button>
+        <button type="button" class="btn btn-outline btn-sm" onclick={closePrivateInfo}>Close</button>
+      </div>
+    </div>
+  {/if}
+</dialog>
+
 <style>
-  /* Summary Stats */
-  .projects-stats {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 16px;
-    margin-bottom: 36px;
-  }
-
-  .stat-card {
-    padding: 20px 22px;
-    border-radius: var(--radius-md);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  .stat-value {
-    font-family: var(--font-display);
-    font-size: clamp(1.45rem, 2.5vw, 1.9rem);
-    font-weight: 700;
-    color: var(--accent);
-    line-height: 1.15;
-    letter-spacing: -0.02em;
-  }
-
-  .stat-label {
-    font-size: 13px;
-    color: var(--text-muted);
-    font-weight: 500;
-  }
-
   /* Filter Tabs */
   .filter-tabs {
     display: flex;
@@ -582,12 +652,30 @@
     margin-bottom: 5px;
   }
 
-  .project-heading h2 a {
+  .project-heading h2 a,
+  .title-btn {
     transition: color var(--transition);
   }
 
-  .project-heading h2 a:hover {
+  .title-btn {
+    background: transparent;
+    border: none;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .project-heading h2 a:hover,
+  .title-btn:hover {
     color: var(--accent);
+  }
+
+  .title-btn:focus-visible,
+  .private-link-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
 
   .project-tagline {
@@ -821,6 +909,33 @@
     margin-bottom: 24px;
   }
 
+  .private-inline-note {
+    font-size: 13.5px;
+    color: var(--text-muted);
+    background: var(--bg-alt);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    margin-bottom: 20px;
+    line-height: 1.6;
+  }
+
+  .private-modal-card {
+    max-width: 520px;
+    margin: 0 auto;
+  }
+
+  .private-modal-copy {
+    font-size: 15px;
+    color: var(--text-muted);
+    line-height: 1.7;
+    margin: 12px 0 24px;
+  }
+
+  .private-modal-copy strong {
+    color: var(--text);
+  }
+
   .modal-actions {
     display: flex;
     flex-wrap: wrap;
@@ -831,10 +946,6 @@
 
   @media (max-width: 860px) {
     .projects-grid {
-      grid-template-columns: 1fr;
-    }
-
-    .projects-stats {
       grid-template-columns: 1fr;
     }
   }

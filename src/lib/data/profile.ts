@@ -29,14 +29,15 @@ export interface ProjectItem {
   id: string;
   title: string;
   tagline: string;
-  category: 'workspace' | 'ai-oss' | 'enterprise' | 'mobile';
+  category: 'workspace' | 'ai-oss' | 'systems' | 'mobile';
   categoryLabel: string;
   platform: string;
-  status: 'Live' | 'Open Source' | 'Private Client' | 'Marketplace';
-  icon: 'benchmark' | 'mail' | 'book' | 'wheel' | 'poll' | 'translate';
+  status: 'Live' | 'Open Source' | 'Private Client' | 'Private App' | 'Marketplace';
+  icon: 'benchmark' | 'mail' | 'wallet' | 'book' | 'wheel' | 'poll' | 'translate';
   impact: string;
   impactDetail?: string;
   highlightBadge?: string;
+  isPrivate?: boolean;
   description: string;
   story: string;
   highlights: string[];
@@ -203,11 +204,12 @@ export const PROJECTS: ProjectItem[] = [
     id: 'email-marketing-system',
     title: 'Email Marketing System',
     tagline: 'Custom high-volume campaign platform for an eyewear company',
-    category: 'enterprise',
-    categoryLabel: 'Client Systems',
+    category: 'systems',
+    categoryLabel: 'Custom Systems',
     platform: 'Custom Web Platform',
     status: 'Private Client',
     icon: 'mail',
+    isPrivate: true,
     highlightBadge: 'Cut $2,000 Cost',
     impact: 'Cut $2,000/mo cost (-67%)',
     impactDetail: 'Reduced monthly spend from $3,000 down to $1,000 for an eyewear company',
@@ -221,6 +223,32 @@ export const PROJECTS: ProjectItem[] = [
       'Eliminated restrictive per-subscriber SaaS pricing while keeping full infrastructure control'
     ],
     tags: ['Email Infrastructure', 'Cost Optimization', 'Backend Systems', 'Campaign Automation'],
+    links: [],
+    featured: true
+  },
+  {
+    id: 'family-finance-tracking',
+    title: 'Family Finance Tracking',
+    tagline: 'Automated bank and e-wallet sync with AI receipt reading and WhatsApp integration',
+    category: 'systems',
+    categoryLabel: 'Custom Systems',
+    platform: 'Web, WhatsApp & AI',
+    status: 'Private App',
+    icon: 'wallet',
+    isPrivate: true,
+    impact: 'Automated Bank & E-Wallet Sync + AI Receipt Reader',
+    impactDetail: 'Zero-friction expense tracking with WhatsApp, auto-categorization, and budget alerts',
+    description:
+      'A private family finance system that automatically syncs transactions from banks and e-wallets, fills categories automatically, reads e-receipts with AI, and integrates with WhatsApp for effortless daily budgeting.',
+    story:
+      'Built to remove the friction of manual family expense logging. Transactions from bank accounts and e-wallets sync automatically into the system with smart auto-categorization, AI-powered e-receipt scanning, WhatsApp integration for quick updates and summaries, plus monthly budgets, proactive alerts, and notifications.',
+    highlights: [
+      'Automatic transaction sync from bank accounts and e-wallets into one unified system',
+      'Smart auto-categorization paired with an AI e-receipt reader for instant expense capture',
+      'WhatsApp integration for effortless logging, summaries, and interactive checks',
+      'Budget tracking with proactive spending alerts and real-time notifications'
+    ],
+    tags: ['Bank & E-Wallet Sync', 'AI E-Receipt Reader', 'WhatsApp Integration', 'Budgeting & Alerts'],
     links: [],
     featured: true
   },
