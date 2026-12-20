@@ -7,12 +7,15 @@
   let email = $state('');
   let subject = $state('');
   let message = $state('');
+  let botField = $state('');
+  let isSubmitting = $state(false);
   let statusText = $state('');
   let isError = $state(false);
   let emailInput = $state<HTMLInputElement | null>(null);
 
-  function handleSubmit(e: SubmitEvent) {
+  async function handleSubmit(e: SubmitEvent) {
     e.preventDefault();
+    if (isSubmitting) return;
 
     const trimmedName = name.trim();
     const trimmedEmail = email.trim();
@@ -31,13 +34,43 @@
       return;
     }
 
+    isSubmitting = true;
     isError = false;
-    statusText = 'Opening email client...';
+    statusText = 'Sending message...';
 
-    const mailSubject = encodeURIComponent(subject.trim() || `Hello from ${trimmedName}`);
-    const mailBody = encodeURIComponent(`From: ${trimmedName} (${trimmedEmail})\n\n${trimmedMessage}`);
-    window.location.href = `mailto:${SITE.email}?subject=${mailSubject}&body=${mailBody}`;
-    statusText = `Your message is ready to send to ${SITE.email}.`;
+    const payload = new URLSearchParams({
+      'form-name': 'contact',
+      'bot-field': botField,
+      name: trimmedName,
+      email: trimmedEmail,
+      subject: subject.trim() || `Hello from ${trimmedName}`,
+      message: trimmedMessage
+    });
+
+    try {
+      const res = await fetch('/__forms.html', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: payload.toString()
+      });
+
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+
+      name = '';
+      email = '';
+      subject = '';
+      message = '';
+      botField = '';
+      isError = false;
+      statusText = 'Thank you! Your message has been sent.';
+    } catch {
+      isError = true;
+      statusText = `Could not send message right now. Please try again or email ${SITE.email} directly.`;
+    } finally {
+      isSubmitting = false;
+    }
   }
 </script>
 
@@ -80,17 +113,24 @@
         </div>
       </div>
 
-      <form class="contact-form" onsubmit={handleSubmit}>
+      <form class="contact-form" name="contact" method="POST" onsubmit={handleSubmit}>
+        <input type="hidden" name="form-name" value="contact" />
+        <div class="honeypot" aria-hidden="true">
+          <label for="formBotField">Leave this field empty</label>
+          <input id="formBotField" name="bot-field" type="text" bind:value={botField} tabindex="-1" autocomplete="off" />
+        </div>
+
         <div class="form-row">
           <div class="form-field">
             <label for="formName">Name *</label>
-            <input id="formName" type="text" bind:value={name} placeholder="Your name" required />
+            <input id="formName" name="name" type="text" bind:value={name} placeholder="Your name" required />
           </div>
           <div class="form-field">
             <label for="formEmail">Email *</label>
             <input
               bind:this={emailInput}
               id="formEmail"
+              name="email"
               type="email"
               bind:value={email}
               placeholder="you@example.com"
@@ -101,16 +141,18 @@
 
         <div class="form-field">
           <label for="formSubject">Subject</label>
-          <input id="formSubject" type="text" bind:value={subject} placeholder="Project inquiry, event invitation, or consultation" />
+          <input id="formSubject" name="subject" type="text" bind:value={subject} placeholder="Project inquiry, event invitation, or consultation" />
         </div>
 
         <div class="form-field">
           <label for="formMessage">Message *</label>
-          <textarea id="formMessage" rows="5" bind:value={message} placeholder="Tell me about your project or event..." required></textarea>
+          <textarea id="formMessage" name="message" rows="5" bind:value={message} placeholder="Tell me about your project or event..." required></textarea>
         </div>
 
         <div class="form-actions">
-          <button type="submit" class="btn btn-primary btn-lg">Send Message</button>
+          <button type="submit" class="btn btn-primary btn-lg" disabled={isSubmitting}>
+            {isSubmitting ? 'Sending...' : 'Send Message'}
+          </button>
           {#if statusText}
             <span class={['form-status', { error: isError }]} role="status">{statusText}</span>
           {/if}
@@ -214,6 +256,19 @@
     align-items: center;
     gap: 16px;
     flex-wrap: wrap;
+  }
+
+  .honeypot {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .contact-form button:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
   }
 
   .form-status {
