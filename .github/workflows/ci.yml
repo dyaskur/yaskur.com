@@ -297,6 +297,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           REPO: ${{ github.repository }}
+          PAGES_REASON: ${{ steps.pages.outputs.reason }}
         run: |
           set -euo pipefail
           LABELS="$(gh pr view "${PR_NUMBER}" --repo "${REPO}" --json labels)"
@@ -318,7 +319,7 @@ jobs:
           echo "Baseline URL: ${BASELINE_URL}"
           echo "ref=${REF}" >> "${GITHUB_OUTPUT}"
           echo "url=${BASELINE_URL}" >> "${GITHUB_OUTPUT}"
-          node scripts/compare-shots.js shots "${BASELINE_URL}"
+          node scripts/compare-shots.js shots "${BASELINE_URL}" "${PAGES_REASON}"
 
       - name: Build screenshot gallery
         if: always()
@@ -495,7 +496,12 @@ jobs:
               if (!CHANGED.has(st)) continue;
               const c = compare.shots[m.file] ?? {};
               const w = width(m.viewport);
-              const base = compare.baselineUrl ? `${compare.baselineUrl}/${m.file}` : null;
+              const base =
+                c.baselineFile && shotUrl
+                  ? `${shotUrl}/${c.baselineFile}`
+                  : compare.baselineUrl
+                    ? `${compare.baselineUrl}/${m.file}`
+                    : null;
               const cells =
                 st === 'added'
                   ? ['_baru_', img(m, w), '-']
@@ -517,6 +523,7 @@ jobs:
             }
 
             const cmp = compare.summary;
+            const failedCount = cmp?.failed ?? 0;
             const movedSection = compare.baselineMissing
               ? [
                   `> ℹ️ Belum ada baseline di \`${baselineRef}\`. Perbandingan visual aktif setelah PR ini di-merge ke \`main\`.`,
@@ -533,13 +540,21 @@ jobs:
                       '| --- | --- | --- | --- |',
                       ...movedRows,
                       '',
+                      ...(failedCount > 0
+                        ? [`> ⚠️ ${failedCount} perbandingan gagal (baseline tidak dapat dimuat).`, '']
+                        : []),
                       '</details>',
                       ''
                     ]
-                  : [
-                      `✅ <b>Tidak ada perubahan visual</b> dari \`${baselineRef}\` (${cmp.same}/${cmp.total} identik).`,
-                      ''
-                    ];
+                  : failedCount > 0
+                    ? [
+                        `> ⚠️ <b>Perbandingan visual tidak lengkap</b> (${failedCount}/${cmp.total} gagal dibandingkan terhadap \`${baselineRef}\`).`,
+                        ''
+                      ]
+                    : [
+                        `✅ <b>Tidak ada perubahan visual</b> dari \`${baselineRef}\` (${cmp.same}/${cmp.total} identik).`,
+                        ''
+                      ];
 
             const sections = [...groups.entries()]
               .sort((a, b) => a[1].order - b[1].order)

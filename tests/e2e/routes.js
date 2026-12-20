@@ -18,9 +18,11 @@ const DOC_ONLY_FILES = new Set(['README.md', 'AGENTS.md', '.github/pull_request_
 /**
  * Determine which routes to test and screenshot from a list of changed file paths.
  *
- * Route-specific edits test only the directly affected routes. Shared edits
- * (layout, global styles, shared lib files, config, workflows, tests) or doc-only
- * edits sweep all routes so every page stays verified.
+ * Route-specific edits (even when paired with doc-only files such as README.md
+ * or AGENTS.md) test only the directly affected routes so the changed-page
+ * signal stays focused. Shared edits (layout, global styles, shared lib files,
+ * config, workflows, tests) or doc-only PRs (with no route files touched) sweep
+ * all routes so every page stays verified.
  *
  * @param {string[]} files
  * @returns {{ list: string[], changed: string[], reason: 'touched' | 'sweep' }}

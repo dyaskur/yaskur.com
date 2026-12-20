@@ -103,8 +103,13 @@ const sections = ordered
             const w = Math.max(220, Math.round(rawWidth * SCALE));
             const st = verdictOf(m.file);
             const moved = CHANGED.has(st);
-            const baseUrl = compare.baselineUrl ? `${compare.baselineUrl}/${m.file}` : null;
+            const failed = st === 'error';
             const c = compare.shots?.[m.file];
+            const baseUrl = c?.baselineFile
+              ? c.baselineFile
+              : compare.baselineUrl
+                ? `${compare.baselineUrl}/${m.file}`
+                : null;
             const tag =
               st === 'changed'
                 ? ` <span class="tag">${((c?.ratio ?? 0) * 100).toFixed(2)}%</span>`
@@ -112,16 +117,22 @@ const sections = ordered
                   ? ` <span class="tag">resized</span>`
                   : st === 'added'
                     ? ` <span class="tag">baru</span>`
-                    : '';
-            return `<figure class="${moved ? 'moved' : ''}">
+                    : failed
+                      ? ` <span class="tag tag-err">error</span>`
+                      : '';
+            const figClass = moved ? 'moved' : failed ? 'err' : '';
+            const cmpLinks = [];
+            if (moved && (st === 'changed' || st === 'resized') && baseUrl) {
+              cmpLinks.push(`<a href="${esc(baseUrl)}" target="_blank" rel="noopener">sebelum</a>`);
+            }
+            if (moved && st === 'changed' && c?.diffFile) {
+              cmpLinks.push(`<a href="${esc(c.diffFile)}" target="_blank" rel="noopener">diff</a>`);
+            }
+            return `<figure class="${figClass}">
         <figcaption>${esc(v)} <span class="sz">${esc(m.size)}</span>${tag}</figcaption>
         <a href="${esc(m.file)}" target="_blank" rel="noopener">
           <img loading="lazy" style="width:${w}px" src="${esc(m.file)}" alt="${esc(s.label)} - ${esc(v)}">
-        </a>${
-          moved && st === 'changed'
-            ? `\n        <div class="cmp"><a href="${esc(baseUrl ?? '#')}" target="_blank" rel="noopener">sebelum</a> · <a href="diff/${esc(m.file)}" target="_blank" rel="noopener">diff</a></div>`
-            : ''
-        }
+        </a>${cmpLinks.length ? `\n        <div class="cmp">${cmpLinks.join(' · ')}</div>` : ''}
       </figure>`;
           })
           .join('\n');
@@ -172,7 +183,9 @@ const html = `<!doctype html>
   figure img { display: block; height: auto; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
   .miss .none { width: 220px; padding: 30px 0; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 8px; font-size: 13px; }
   .moved img { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .err img { outline: 3px solid #dc2626; outline-offset: 2px; }
   .tag { background: var(--accent); color: #111214; border-radius: 4px; padding: 1px 6px; font-size: 11px; font-weight: 700; }
+  .tag-err { background: #dc2626; color: #fff; }
   .cmp { margin-top: 6px; font-size: 12px; }
   .cmp a { color: var(--accent); }
 </style>
@@ -184,7 +197,11 @@ const html = `<!doctype html>
     compare.baselineMissing
       ? ' · <span class="sz">baseline belum ada</span>'
       : compare.summary
-        ? ` · <b>${compare.summary.changed + compare.summary.added} berubah</b> vs baseline`
+        ? ` · <b>${compare.summary.changed + compare.summary.added} berubah</b> vs baseline${
+            compare.summary.failed > 0
+              ? ` · <b>${compare.summary.failed} gagal dibandingkan</b>`
+              : ''
+          }`
         : ''
   }</p>
   <nav>${nav}</nav>

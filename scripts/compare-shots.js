@@ -1,7 +1,7 @@
 // Compares captured PNG screenshots against a baseline served over HTTP,
 // writing pixel diff PNGs, compare.json, and compare-index.json.
 //
-// Usage: node scripts/compare-shots.js <shotDir> <baselineUrl>
+// Usage: node scripts/compare-shots.js <shotDir> <baselineUrl> [sweep|touched]
 
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -10,14 +10,16 @@ import pixelmatch from 'pixelmatch';
 
 const shotDir = process.argv[2] ?? process.env.SHOT_DIR ?? 'shots';
 const baselineUrl = (process.argv[3] ?? process.env.BASELINE_URL ?? '').replace(/\/$/, '');
+const scope = process.argv[4] ?? process.env.COMPARE_SCOPE ?? 'sweep';
 const diffDir = join(shotDir, 'diff');
+const baselineDir = join(shotDir, 'baseline');
 
 /** Fraction of differing pixels below which a shot counts as unchanged. */
 const NOISE_FLOOR = 0.0005; // 0.05%
 /** Per-pixel colour tolerance passed to pixelmatch (0 = exact). */
 const THRESHOLD = 0.1;
 
-const out = { baselineUrl, comparedAt: new Date().toISOString(), shots: {} };
+const out = { baselineUrl, scope, comparedAt: new Date().toISOString(), shots: {} };
 const write = () => writeFileSync(join(shotDir, 'compare.json'), JSON.stringify(out, null, 2));
 
 if (!baselineUrl) {
@@ -29,6 +31,7 @@ if (!baselineUrl) {
 }
 
 mkdirSync(diffDir, { recursive: true });
+mkdirSync(baselineDir, { recursive: true });
 
 const baselineAlive = await fetch(`${baselineUrl}/index.html`)
   .then((r) => r.ok)
@@ -53,7 +56,7 @@ async function fetchBaseline(file) {
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const buf = Buffer.from(await res.arrayBuffer());
   if (!buf.subarray(0, 4).equals(PNG_MAGIC)) return null;
-  return PNG.sync.read(buf);
+  return { png: PNG.sync.read(buf), buf };
 }
 
 let files = [];
@@ -97,18 +100,20 @@ for (const file of files) {
     continue;
   }
 
-  entry.baseWidth = base.width;
-  entry.baseHeight = base.height;
+  entry.baseWidth = base.png.width;
+  entry.baseHeight = base.png.height;
 
-  if (base.width !== actual.width || base.height !== actual.height) {
+  if (base.png.width !== actual.width || base.png.height !== actual.height) {
     entry.status = 'resized';
+    writeFileSync(join(baselineDir, file), base.buf);
+    entry.baselineFile = `baseline/${file}`;
     out.shots[file] = entry;
     changed++;
     continue;
   }
 
   const diff = new PNG({ width: actual.width, height: actual.height });
-  const pixels = pixelmatch(base.data, actual.data, diff.data, actual.width, actual.height, {
+  const pixels = pixelmatch(base.png.data, actual.data, diff.data, actual.width, actual.height, {
     threshold: THRESHOLD
   });
   const ratio = pixels / (actual.width * actual.height);
@@ -119,6 +124,8 @@ for (const file of files) {
   if (ratio > NOISE_FLOOR) {
     entry.status = 'changed';
     entry.diffFile = `diff/${file}`;
+    writeFileSync(join(baselineDir, file), base.buf);
+    entry.baselineFile = `baseline/${file}`;
     writeFileSync(join(diffDir, file), PNG.sync.write(diff));
     changed++;
   } else {
@@ -127,7 +134,7 @@ for (const file of files) {
   out.shots[file] = entry;
 }
 
-if (baselineIndex?.shots) {
+if (scope === 'sweep' && baselineIndex?.shots) {
   for (const file of Object.keys(baselineIndex.shots)) {
     if (!files.includes(file) && !out.shots[file]) {
       out.shots[file] = { status: 'removed' };

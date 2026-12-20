@@ -36,8 +36,11 @@ for (const route of pages) {
       }
     });
 
-    // Freeze hero typing timer, quote carousel, and date math for deterministic diffs.
-    await page.clock.install({ time: new Date('2026-12-20T12:00:00Z') });
+    // Install and pause the clock before navigation so JS timers (hero typing,
+    // quote carousel, date math) cannot drift between runs.
+    const FIXED_TIME = new Date('2026-12-20T12:00:00Z');
+    await page.clock.install({ time: FIXED_TIME });
+    await page.clock.pauseAt(FIXED_TIME);
 
     await page.addInitScript((initialTheme) => {
       try {
@@ -45,6 +48,8 @@ for (const route of pages) {
       } catch {}
     }, theme);
 
+    /** @type {unknown} */
+    let primaryError = null;
     try {
       await page.goto(route, { waitUntil: 'load' });
 
@@ -54,16 +59,28 @@ for (const route of pages) {
           { message: 'page should paint visible text', timeout: 15_000 }
         )
         .toBeGreaterThan(0);
-
-      expect(errors, 'page should produce no runtime or same-origin HTTP errors').toEqual([]);
+    } catch (err) {
+      primaryError = err;
     } finally {
-      await shot(page, testInfo, {
+      const captureOpts = {
         group: meta.group,
         name: slug(route),
         label: meta.label,
         order: meta.order,
         route
-      });
+      };
+      if (primaryError !== null) {
+        await shot(page, testInfo, captureOpts).catch(() => {});
+      } else {
+        await shot(page, testInfo, captureOpts);
+      }
     }
+
+    if (primaryError !== null) {
+      throw primaryError;
+    }
+
+    // Check errors after shot() promotes lazy images so late 404/console errors are caught.
+    expect(errors, 'page should produce no runtime or same-origin HTTP errors').toEqual([]);
   });
 }

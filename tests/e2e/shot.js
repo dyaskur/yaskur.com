@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { VIEWPORTS } from '../../playwright.config.js';
 
 const shotDir = process.env.SHOT_DIR ?? 'shots';
@@ -27,6 +27,12 @@ export const GROUPS = {
 export async function shot(page, testInfo, { group, name, label, order = 0, route }) {
   const viewport = testInfo.project.name;
   const file = `${name}-${viewport}.png`;
+  const pngPath = `${shotDir}/${file}`;
+  const metaPath = `${metaDir}/${name}-${viewport}.json`;
+
+  // Remove stale outputs from prior retries so a failed capture cannot be masked.
+  rmSync(pngPath, { force: true });
+  rmSync(metaPath, { force: true });
 
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   let timeoutId;
@@ -65,14 +71,12 @@ export async function shot(page, testInfo, { group, name, label, order = 0, rout
   await Promise.race([settleMedia, nodeTimeout]);
   if (timeoutId) clearTimeout(timeoutId);
 
-  await page
-    .screenshot({ path: `${shotDir}/${file}`, fullPage: true, animations: 'disabled' })
-    .catch(() => {});
+  await page.screenshot({ path: pngPath, fullPage: true, animations: 'disabled' });
 
   const vp = VIEWPORTS.find((v) => v.name === viewport);
 
   writeFileSync(
-    `${metaDir}/${name}-${viewport}.json`,
+    metaPath,
     JSON.stringify({
       group,
       groupOrder: GROUPS[group]?.order ?? 99,
