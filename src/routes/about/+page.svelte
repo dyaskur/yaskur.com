@@ -44,7 +44,7 @@
 
         <div class="about-actions">
           <a href="/contact" class="btn btn-primary">Let's Connect</a>
-          <a href="/events" class="btn btn-outline">Events &amp; Talks</a>
+          <a href="/talks" class="btn btn-outline">Talks</a>
         </div>
       </div>
 

@@ -1,12 +1,12 @@
 /**
- * Yaskur.com - Events Data
+ * Yaskur.com - Talks Data
  * ------------------------------------------------------------
- * Update your events list via Pull Request by editing this file.
+ * Update your talks list via Pull Request by editing this file.
  * Status ("upcoming" vs "past") is automatically derived from `date`
  * unless explicitly overridden with `statusOverride`.
  */
 
-export interface EventItem {
+export interface TalkItem {
   id: string;
   eventName?: string;
   title: string;
@@ -27,7 +27,7 @@ export interface EventItem {
   statusOverride?: 'upcoming' | 'past';
 }
 
-export const EVENTS: EventItem[] = [
+export const TALKS: TalkItem[] = [
   {
     id: 'bancakan-2026-jogjadevs',
     eventName: 'BANCAKAN 2026 by JogjaDevs',
@@ -39,7 +39,7 @@ export const EVENTS: EventItem[] = [
     affiliation: 'Vibe Coding from Cafe',
     location: 'Universitas Teknologi Yogyakarta (UTY), Sleman, Yogyakarta',
     organizer: 'JogjaDevs (in partnership with UTY)',
-    poster: '/images/events/bancakan-2026.jpg',
+    poster: '/images/talks/bancakan-2026.jpg',
     summary:
       'Exploring how to choose a pragmatic, resilient, and relevant tech stack in the AI era, looking beyond trends and hype.',
     description:
@@ -50,14 +50,14 @@ export const EVENTS: EventItem[] = [
   }
 ];
 
-export function getEventStatus(event: EventItem, now = new Date()): 'upcoming' | 'past' {
-  if (event.statusOverride) return event.statusOverride;
-  const eventEnd = new Date(`${event.date}T23:59:59+07:00`);
-  if (Number.isNaN(eventEnd.getTime())) return 'past';
-  return eventEnd.getTime() >= now.getTime() ? 'upcoming' : 'past';
+export function getTalkStatus(talk: TalkItem, now = new Date()): 'upcoming' | 'past' {
+  if (talk.statusOverride) return talk.statusOverride;
+  const talkEnd = new Date(`${talk.date}T23:59:59+07:00`);
+  if (Number.isNaN(talkEnd.getTime())) return 'past';
+  return talkEnd.getTime() >= now.getTime() ? 'upcoming' : 'past';
 }
 
-export function formatEventDate(dateStr: string) {
+export function formatTalkDate(dateStr: string) {
   const d = new Date(`${dateStr}T00:00:00`);
   if (Number.isNaN(d.getTime())) {
     return { day: '--', monthYear: dateStr, full: dateStr };

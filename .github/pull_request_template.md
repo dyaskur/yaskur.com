@@ -1,10 +1,10 @@
 ## Summary
 
-<!-- Briefly describe what this PR updates (e.g., new event, project, experience, or UI tweak) -->
+<!-- Briefly describe what this PR updates (e.g., new talk, project, experience, or UI tweak) -->
 
 ## Type of Update
 
-- [ ] Add / update Event (`src/lib/data/events.ts`)
+- [ ] Add / update Talk (`src/lib/data/talks.ts`)
 - [ ] Update Profile / Experience / Projects (`src/lib/data/profile.ts`)
 - [ ] UI / Layout / Styling change
 - [ ] Other

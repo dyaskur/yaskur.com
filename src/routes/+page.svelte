@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { SITE, SERVICES, QUOTES, SOCIALS } from '$lib/data/profile';
   import SocialLinks from '$lib/components/SocialLinks.svelte';
-  import EventsBoard from '$lib/components/EventsBoard.svelte';
+  import TalksBoard from '$lib/components/TalksBoard.svelte';
   import Seo from '$lib/components/Seo.svelte';
 
   const personJsonLd = {
@@ -109,11 +109,11 @@
           <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
         </svg>
       </a>
-      <a href="/events" class="btn btn-glass">
+      <a href="/talks" class="btn btn-glass">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect width="18" height="18" x="3" y="4" rx="2" /><line x1="16" x2="16" y1="2" y2="6" /><line x1="8" x2="8" y1="2" y2="6" /><line x1="3" x2="21" y1="10" y2="10" />
         </svg>
-        <span>Events &amp; Talks</span>
+        <span>Talks</span>
       </a>
     </div>
   </div>
@@ -158,21 +158,21 @@
   </div>
 </section>
 
-<!-- ================= EVENTS PREVIEW ================= -->
+<!-- ================= TALKS PREVIEW ================= -->
 <section class="section surface-alt">
   <div class="container">
     <div class="section-head">
       <span class="section-eyebrow">Community &amp; Sharing</span>
-      <h2 class="section-title">Events &amp; Talks</h2>
+      <h2 class="section-title">Talks</h2>
       <p class="section-desc">
-        Workshops, tech talks, meetups, and community sharing sessions.
+        Tech talks, workshops, meetups, and community sharing sessions.
       </p>
     </div>
 
-    <EventsBoard compact={true} />
+    <TalksBoard compact={true} />
 
     <div class="section-more">
-      <a href="/events" class="btn btn-outline">Explore All Events →</a>
+      <a href="/talks" class="btn btn-outline">Explore All Talks →</a>
     </div>
   </div>
 </section>

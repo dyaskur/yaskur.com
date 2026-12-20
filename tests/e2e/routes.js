@@ -6,7 +6,7 @@ export const PAGE_META = {
   '/': { group: 'pages', label: 'Home', order: 1 },
   '/about': { group: 'pages', label: 'About', order: 2 },
   '/projects': { group: 'pages', label: 'Projects', order: 3 },
-  '/events': { group: 'pages', label: 'Events & Talks', order: 4 },
+  '/talks': { group: 'pages', label: 'Talks', order: 4 },
   '/contact': { group: 'pages', label: 'Contact', order: 5 }
 };
 
@@ -46,17 +46,17 @@ export function resolvePagesFromDiff(files) {
       touched.add('/about');
     } else if (f.startsWith('src/routes/projects/')) {
       touched.add('/projects');
-    } else if (f.startsWith('src/routes/events/')) {
-      touched.add('/events');
+    } else if (f.startsWith('src/routes/talks/')) {
+      touched.add('/talks');
     } else if (f.startsWith('src/routes/contact/') || f === 'static/__forms.html') {
       touched.add('/contact');
     } else if (
-      f === 'src/lib/data/events.ts' ||
-      f === 'src/lib/components/EventsBoard.svelte' ||
-      f.startsWith('static/images/events/')
+      f === 'src/lib/data/talks.ts' ||
+      f === 'src/lib/components/TalksBoard.svelte' ||
+      f.startsWith('static/images/talks/')
     ) {
       touched.add('/');
-      touched.add('/events');
+      touched.add('/talks');
     } else {
       shared = true;
     }
