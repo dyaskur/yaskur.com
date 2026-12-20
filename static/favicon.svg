@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1B1E24" />
+      <stop offset="100%" stop-color="#101215" />
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E8C798" />
+      <stop offset="52%" stop-color="#C49B66" />
+      <stop offset="100%" stop-color="#A67E4A" />
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="32%" r="60%">
+      <stop offset="0%" stop-color="#C49B66" stop-opacity="0.24" />
+      <stop offset="100%" stop-color="#C49B66" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect x="0" y="0" width="512" height="512" rx="116" fill="url(#bgGrad)" />
+  <rect x="0" y="0" width="512" height="512" rx="116" fill="url(#glow)" />
+  <rect x="18" y="18" width="476" height="476" rx="100" fill="none" stroke="#C49B66" stroke-opacity="0.45" stroke-width="10" />
+  <path
+    d="M126 122 L202 122 L256 226 L310 122 L386 122 L292 292 L292 396 L220 396 L220 292 Z"
+    fill="url(#goldGrad)"
+  />
+  <circle cx="256" cy="118" r="14" fill="#E8C798" fill-opacity="0.9" />
+</svg>

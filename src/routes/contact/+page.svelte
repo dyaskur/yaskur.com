@@ -100,19 +100,45 @@
 
     <div class="contact-layout">
       <div class="contact-info-col">
-        <div class="contact-card">
-          <span class="contact-label">Email</span>
-          <a href="mailto:{SITE.email}">{SITE.email}</a>
+        <div class="contact-card contact-card-row">
+          <div class="contact-icon-tile">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="14" rx="2.5" fill="currentColor" fill-opacity="0.14" stroke="none" />
+              <rect x="3" y="5" width="18" height="14" rx="2.5" />
+              <path d="m3.6 6.4 8.4 6.2 8.4-6.2" />
+            </svg>
+          </div>
+          <div>
+            <span class="contact-label">Email</span>
+            <a href="mailto:{SITE.email}">{SITE.email}</a>
+          </div>
         </div>
 
-        <div class="contact-card">
-          <span class="contact-label">Phone</span>
-          <a href={SITE.phoneHref}>{SITE.phone}</a>
+        <div class="contact-card contact-card-row">
+          <div class="contact-icon-tile">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92Z" fill="currentColor" fill-opacity="0.14" stroke="none" />
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92Z" />
+            </svg>
+          </div>
+          <div>
+            <span class="contact-label">Phone</span>
+            <a href={SITE.phoneHref}>{SITE.phone}</a>
+          </div>
         </div>
 
-        <div class="contact-card">
-          <span class="contact-label">Location</span>
-          <p>{SITE.address}</p>
+        <div class="contact-card contact-card-row">
+          <div class="contact-icon-tile">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" fill="currentColor" fill-opacity="0.14" stroke="none" />
+              <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+              <circle cx="12" cy="10" r="3" />
+            </svg>
+          </div>
+          <div>
+            <span class="contact-label">Location</span>
+            <p>{SITE.address}</p>
+          </div>
         </div>
 
         <div class="social-block">
@@ -190,6 +216,25 @@
     border-radius: var(--radius-md);
     background: var(--surface);
     border: 1px solid var(--border);
+  }
+
+  .contact-card-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .contact-icon-tile {
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    color: var(--accent);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
 
   .contact-label {

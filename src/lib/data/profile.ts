@@ -38,6 +38,7 @@ export interface ProjectItem {
   impactDetail?: string;
   highlightBadge?: string;
   isPrivate?: boolean;
+  image?: string;
   description: string;
   story: string;
   highlights: string[];
@@ -59,11 +60,12 @@ export const SITE = {
   description:
     'Muhammad Dyas Yaskur is a Software Engineer, Web Developer, DevOps Engineer, and System Administrator based in Yogyakarta, Indonesia.',
   url: 'https://yaskur.com',
-  avatar: 'https://media.yaskur.com/file/src/hero.jpg',
-  heroBg: 'https://media.yaskur.com/file/src/bg.jpg',
-  resumeBg: 'https://media.yaskur.com/file/src/b4.jpg',
-  quotesBg: 'https://media.yaskur.com/file/src/b2.jpg',
-  contactBg: 'https://media.yaskur.com/file/src/b5.jpg',
+  avatar: '/images/avatar.jpg',
+  avatarSmall: '/images/avatar-small.webp',
+  ogImage: '/images/og-image.png',
+  heroBg: '/images/bg-hero.webp',
+  resumeBg: '/images/bg-resume.webp',
+  quotesBg: '/images/bg-quotes.webp',
   location: 'Yogyakarta, Indonesia',
   address: 'Monjali, Mlati, Sleman, Yogyakarta',
   phone: '+62 815 1777 7767',
@@ -158,6 +160,7 @@ export const PROJECTS: ProjectItem[] = [
     highlightBadge: '1M+ Users',
     impact: '1M+ Users on Google Workspace',
     impactDetail: 'Trusted by over 1 million users for fast team polling inside Google Chat',
+    image: '/images/projects/absolute-poll.webp',
     description:
       'Interactive poll and survey productivity bot for Google Chat that lets teams create votes, collect feedback, and reach quick decisions without leaving their workspace.',
     story:
@@ -195,6 +198,7 @@ export const PROJECTS: ProjectItem[] = [
     highlightBadge: '1M+ Users',
     impact: '1M+ Users across 100+ languages',
     impactDetail: 'Trusted by over 1 million users to bridge language barriers in Google Chat',
+    image: '/images/projects/abang-translator.webp',
     description:
       'Multilingual chat translation assistant for Google Chat that translates messages across 100+ languages directly in conversation so global teams communicate effortlessly.',
     story:
@@ -228,6 +232,7 @@ export const PROJECTS: ProjectItem[] = [
     highlightBadge: 'Cut $2,000 Cost',
     impact: 'Cut $2,000/mo cost (-67%)',
     impactDetail: 'Reduced monthly spend from $3,000 down to $1,000 for an eyewear company',
+    image: '/images/projects/email-marketing-system.webp',
     description:
       'Custom-built email marketing infrastructure engineered for an eyewear company to replace expensive SaaS tooling, slashing monthly email marketing costs from $3,000 down to $1,000.',
     story:
@@ -253,6 +258,7 @@ export const PROJECTS: ProjectItem[] = [
     isPrivate: true,
     impact: 'Automated Bank & E-Wallet Sync + AI Receipt Reader',
     impactDetail: 'Zero-friction expense tracking with WhatsApp, auto-categorization, and budget alerts',
+    image: '/images/projects/family-finance-tracking.webp',
     description:
       'A private family finance system that automatically syncs transactions from banks and e-wallets, fills categories automatically, reads e-receipts with AI, and integrates with WhatsApp for effortless daily budgeting.',
     story:
@@ -278,6 +284,7 @@ export const PROJECTS: ProjectItem[] = [
     icon: 'benchmark',
     impact: 'Open-Source AI Agent Benchmark',
     impactDetail: 'Reproducible pass rates, token cost, and runtime across stacks',
+    image: '/images/projects/aicsbench.webp',
     description:
       'An open, reproducible platform that measures and compares the software development productivity of AI coding agents, CLI harnesses, and models across real-world engineering tasks.',
     story:
@@ -306,6 +313,7 @@ export const PROJECTS: ProjectItem[] = [
     icon: 'book',
     impact: 'Helped my own child learn to read',
     impactDetail: 'Personal project turned public Android app for ages 4 to 6',
+    image: '/images/projects/robaca.webp',
     description:
       'An interactive Indonesian early-reading app for ages 4 to 6 that I originally built for my own child, and it actually succeeded in teaching them how to read.',
     story:
@@ -337,6 +345,7 @@ export const PROJECTS: ProjectItem[] = [
     icon: 'wheel',
     impact: 'Published on Google Workspace Marketplace',
     impactDetail: 'Native Google Meet activity for teams and classrooms',
+    image: '/images/projects/absolute-spin.webp',
     description:
       'Interactive spin-the-wheel random selection add-on built directly for Google Meet sessions, helping hosts, educators, and teams run engaging picks, standups, and giveaways.',
     story:

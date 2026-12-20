@@ -1,6 +1,7 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import { SITE, PROJECTS, type ProjectItem } from '$lib/data/profile';
+  import ProjectIcon from '$lib/components/ProjectIcon.svelte';
   import Seo from '$lib/components/Seo.svelte';
 
   type CategoryFilter = 'all' | ProjectItem['category'];
@@ -104,55 +105,6 @@
   path="/projects"
 />
 
-{#snippet projectIcon(icon: ProjectItem['icon'])}
-  {#if icon === 'benchmark'}
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M3 3v18h18" />
-      <rect x="7" y="12" width="3" height="6" rx="0.5" />
-      <rect x="12" y="8" width="3" height="10" rx="0.5" />
-      <rect x="17" y="5" width="3" height="13" rx="0.5" />
-    </svg>
-  {:else if icon === 'mail'}
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <rect x="2" y="4" width="20" height="16" rx="2" />
-      <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-    </svg>
-  {:else if icon === 'wallet'}
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4" />
-      <path d="M3 5v14a2 2 0 0 0 2 2h16v-5" />
-      <path d="M18 12a2 2 0 0 0 0 4h4v-4Z" />
-    </svg>
-  {:else if icon === 'book'}
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
-      <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
-    </svg>
-  {:else if icon === 'wheel'}
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="9" />
-      <circle cx="12" cy="12" r="2.5" />
-      <path d="M12 3v6.5M12 14.5V21M3 12h6.5M14.5 12H21" />
-      <path d="m5.64 5.64 4.6 4.6M13.76 13.76l4.6 4.6M18.36 5.64l-4.6 4.6M10.24 13.76l-4.6 4.6" />
-    </svg>
-  {:else if icon === 'poll'}
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <rect x="3" y="4" width="18" height="4" rx="1" />
-      <rect x="3" y="10" width="12" height="4" rx="1" />
-      <rect x="3" y="16" width="15" height="4" rx="1" />
-    </svg>
-  {:else}
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="m5 8 6 6" />
-      <path d="m4 14 6-6 2-3" />
-      <path d="M2 5h12" />
-      <path d="M7 2h1" />
-      <path d="m22 22-5-10-5 10" />
-      <path d="M14 18h6" />
-    </svg>
-  {/if}
-{/snippet}
-
 {#snippet linkIcon(kind?: 'primary' | 'github' | 'store' | 'secondary')}
   {#if kind === 'github'}
     <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -200,10 +152,20 @@
     <div class="projects-grid">
       {#each filtered as project (project.id)}
         <article class={['project-card', { featured: project.featured }]}>
+          {#if project.image}
+            <button
+              type="button"
+              class="project-cover-btn"
+              onclick={(e) => openDetail(project, e.currentTarget)}
+              aria-label="View details for {project.title}"
+            >
+              <img src={project.image} alt="{project.title} preview" width="960" height="540" loading="lazy" />
+            </button>
+          {/if}
           <div class="project-top">
             <div class="project-identity">
               <div class="project-icon-tile">
-                {@render projectIcon(project.icon)}
+                <ProjectIcon icon={project.icon} />
               </div>
               <div class="project-meta">
                 <span class="project-cat">{project.categoryLabel}</span>
@@ -347,7 +309,7 @@
 
       <div class="modal-head">
         <div class="project-icon-tile modal-icon-tile">
-          {@render projectIcon(selectedProject.icon)}
+          <ProjectIcon icon={selectedProject.icon} size={24} />
         </div>
         <div class="modal-badges">
           {#if selectedProject.highlightBadge}
@@ -368,6 +330,12 @@
           </span>
         </div>
       </div>
+
+      {#if selectedProject.image}
+        <div class="modal-cover-wrap">
+          <img src={selectedProject.image} alt="{selectedProject.title} preview" width="960" height="540" />
+        </div>
+      {/if}
 
       <h2 class="modal-title">{selectedProject.title}</h2>
       <p class="modal-tagline">{selectedProject.tagline}</p>
@@ -573,7 +541,37 @@
     left: 0;
     right: 0;
     height: 3px;
+    z-index: 2;
     background: linear-gradient(90deg, var(--accent), rgba(196, 155, 102, 0.18));
+  }
+
+  .project-cover-btn {
+    margin: -28px -28px 4px;
+    padding: 0;
+    border: none;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-alt);
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    display: block;
+    width: calc(100% + 56px);
+    cursor: pointer;
+  }
+
+  .project-cover-btn img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .project-cover-btn:hover img {
+    transform: scale(1.03);
+  }
+
+  .project-cover-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
   }
 
   .project-card:hover {
@@ -861,6 +859,21 @@
     height: 48px;
   }
 
+  .modal-cover-wrap {
+    margin-bottom: 20px;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: var(--bg-alt);
+  }
+
+  .modal-cover-wrap img {
+    width: 100%;
+    max-height: 280px;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+  }
+
   .modal-badges {
     display: flex;
     flex-wrap: wrap;
@@ -955,6 +968,11 @@
     .projects-cta,
     .project-modal-card {
       padding: 22px;
+    }
+
+    .project-cover-btn {
+      margin: -22px -22px 4px;
+      width: calc(100% + 44px);
     }
 
     .project-top {
