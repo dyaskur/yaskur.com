@@ -19,14 +19,29 @@ export interface ServiceItem {
   description: string;
 }
 
+export interface ProjectLink {
+  label: string;
+  url: string;
+  kind?: 'primary' | 'github' | 'store' | 'secondary';
+}
+
 export interface ProjectItem {
   id: string;
   title: string;
-  category: 'apps' | 'cms' | 'company';
+  tagline: string;
+  category: 'workspace' | 'ai-oss' | 'enterprise' | 'mobile';
   categoryLabel: string;
+  platform: string;
+  status: 'Live' | 'Open Source' | 'Private Client' | 'Marketplace';
+  icon: 'benchmark' | 'mail' | 'book' | 'wheel' | 'poll' | 'translate';
+  impact: string;
+  impactDetail?: string;
   description: string;
-  image: string;
-  url?: string;
+  story: string;
+  highlights: string[];
+  tags: string[];
+  links: ProjectLink[];
+  featured?: boolean;
 }
 
 export interface QuoteItem {
@@ -130,53 +145,164 @@ export const SERVICES: ServiceItem[] = [
 
 export const PROJECTS: ProjectItem[] = [
   {
+    id: 'aicsbench',
+    title: 'AICSbench',
+    tagline: 'Open benchmark measuring AI coding agent productivity',
+    category: 'ai-oss',
+    categoryLabel: 'AI & Open Source',
+    platform: 'Web & Python CLI',
+    status: 'Open Source',
+    icon: 'benchmark',
+    impact: 'Open-Source AI Agent Benchmark',
+    impactDetail: 'Reproducible pass rates, token cost, and runtime across stacks',
+    description:
+      'An open, reproducible platform that measures and compares the software development productivity of AI coding agents, CLI harnesses, and models across real-world engineering tasks.',
+    story:
+      'Built to replace anecdotal AI coding hype with reproducible data. AICSbench evaluates coding agents on real software tasks and compares acceptance test pass rates, token efficiency, estimated API cost, and execution speed across backend and frontend stacks.',
+    highlights: [
+      'Evaluates AI coding agents, CLI harnesses, and LLMs on real software engineering tasks',
+      'Measures acceptance test pass rate, token usage, estimated API cost, and runtime speed',
+      'Compares multiple tech stacks including Express, FastAPI, Laravel, Spring Boot, Axum, and Go-Chi',
+      'Community-driven open datasets and benchmark submissions managed via GitHub PR workflows'
+    ],
+    tags: ['Python', 'AI Agents', 'Benchmarking', 'Open Source'],
+    links: [
+      { label: 'aicsbench.com', url: 'https://aicsbench.com', kind: 'primary' },
+      { label: 'GitHub', url: 'https://github.com/AICSbench/aicsbench', kind: 'github' }
+    ],
+    featured: true
+  },
+  {
+    id: 'email-marketing-system',
+    title: 'Email Marketing System',
+    tagline: 'Custom high-volume campaign platform for an eyewear company',
+    category: 'enterprise',
+    categoryLabel: 'Client Systems',
+    platform: 'Custom Web Platform',
+    status: 'Private Client',
+    icon: 'mail',
+    impact: 'Saved $2,000/mo (-67% cost)',
+    impactDetail: 'Cut monthly spend from $3,000 down to $1,000',
+    description:
+      'Custom-built email marketing infrastructure engineered for an eyewear company to replace expensive SaaS tooling, slashing monthly email marketing costs from $3,000 down to $1,000.',
+    story:
+      'Before switching to my custom platform, the eyewear company was paying $3,000 per month for third-party email marketing software. By designing and building an in-house system tailored to their exact campaign volume and workflow, monthly costs dropped to $1,000, saving $2,000 every single month without sacrificing reliability.',
+    highlights: [
+      'Reduced monthly email marketing spend from $3,000 to $1,000, saving $2,000/month (67% reduction)',
+      'Tailored specifically for an eyewear company and its customer campaign operations',
+      'Eliminated restrictive per-subscriber SaaS pricing while keeping full infrastructure control'
+    ],
+    tags: ['Email Infrastructure', 'Cost Optimization', 'Backend Systems', 'Campaign Automation'],
+    links: [],
+    featured: true
+  },
+  {
+    id: 'robaca',
+    title: 'Robaca: Belajar Membaca PAUD',
+    tagline: 'Early-reading Android app built for my own child',
+    category: 'mobile',
+    categoryLabel: 'Mobile App',
+    platform: 'Android / Google Play',
+    status: 'Live',
+    icon: 'book',
+    impact: 'Helped my own child learn to read',
+    impactDetail: 'Personal project turned public Android app for ages 4 to 6',
+    description:
+      'An interactive Indonesian early-reading app for ages 4 to 6 that I originally built for my own child, and it actually succeeded in teaching them how to read.',
+    story:
+      'Robaca started as a father building a better learning tool for his own child. Using a structured syllabic method, natural Indonesian voice narration, and playful mini-games, it helped my child go from recognizing letters to reading confidently, and is now published on Google Play for other families.',
+    highlights: [
+      'Built originally for my own child and successfully helped them learn to read',
+      'Progressive syllabic curriculum from A-Z letters and syllables to digraphs (ng, ny) and full words',
+      'Natural Indonesian voice guidance, interactive Robaca mascot, word album, and mini-games',
+      'Privacy-first and offline-friendly: 100% local progress storage with Parents Area and zero child data tracking'
+    ],
+    tags: ['Android', 'Google Play', 'EdTech', 'Offline-First', 'Privacy-First'],
+    links: [
+      {
+        label: 'Google Play',
+        url: 'https://play.google.com/store/apps/details?id=com.yaskur.belajarmembaca',
+        kind: 'store'
+      }
+    ],
+    featured: true
+  },
+  {
+    id: 'absolute-spin',
+    title: 'Absolute Spin (Wheel of Names)',
+    tagline: 'Interactive random picker wheel inside Google Meet',
+    category: 'workspace',
+    categoryLabel: 'Google Workspace',
+    platform: 'Google Meet Add-on',
+    status: 'Marketplace',
+    icon: 'wheel',
+    impact: 'Published on Google Workspace Marketplace',
+    impactDetail: 'Native Google Meet activity for teams and classrooms',
+    description:
+      'Interactive spin-the-wheel random selection add-on built directly for Google Meet sessions, helping hosts, educators, and teams run engaging picks, standups, and giveaways.',
+    story:
+      'Inspired by classic Wheel of Names pickers, Absolute Spin brings fair and visual random selection directly inside Google Meet so hosts never have to fumble with screen sharing or external browser tabs.',
+    highlights: [
+      'Runs natively inside Google Meet without leaving the call or switching tabs',
+      'Great for picking standup speakers, classroom participation, team icebreakers, and giveaways',
+      'Officially published and installable via the Google Workspace Marketplace'
+    ],
+    tags: ['Google Meet', 'Google Workspace', 'Marketplace Add-on', 'Team Engagement'],
+    links: [
+      {
+        label: 'Workspace Marketplace',
+        url: 'https://workspace.google.com/marketplace/app/absolute_spin_wheel_of_names/913240178330?hl=in',
+        kind: 'store'
+      }
+    ]
+  },
+  {
     id: 'absolute-poll',
     title: 'Absolute Poll',
-    category: 'apps',
-    categoryLabel: 'Google Workspace App',
-    description: 'Interactive poll & survey productivity bot for Google Chat teams.',
-    image: 'https://media.yaskur.com/file/src/portfolio/1.jpg',
-    url: 'https://absolute-poll.yaskur.com'
+    tagline: 'Instant polls and quick surveys inside Google Chat',
+    category: 'workspace',
+    categoryLabel: 'Google Workspace',
+    platform: 'Google Chat App',
+    status: 'Marketplace',
+    icon: 'poll',
+    impact: 'Native Google Chat polling bot',
+    impactDetail: 'Faster team decisions directly inside chat spaces',
+    description:
+      'Interactive poll and survey productivity bot for Google Chat that lets teams create votes, collect feedback, and reach quick decisions without leaving their workspace.',
+    story:
+      'Built for distributed teams living in Google Chat who needed fast, frictionless voting inside chat spaces instead of bouncing out to external survey links.',
+    highlights: [
+      'Create and vote on interactive polls directly inside Google Chat rooms and threads',
+      'Streamlines team consensus, scheduling votes, and quick feedback collection',
+      'Zero context switching for distributed Google Workspace teams'
+    ],
+    tags: ['Google Chat', 'Google Workspace', 'Productivity Bot', 'Collaboration'],
+    links: [
+      { label: 'absolute-poll.yaskur.com', url: 'https://absolute-poll.yaskur.com', kind: 'primary' }
+    ]
   },
   {
     id: 'abang-translator',
     title: 'Abang Translator',
-    category: 'apps',
-    categoryLabel: 'Google Workspace App',
-    description: 'Instant multilingual chat translation tool for distributed teams.',
-    image: 'https://media.yaskur.com/file/src/portfolio/3.jpg'
-  },
-  {
-    id: 'enterprise-cms',
-    title: 'Custom Enterprise CMS',
-    category: 'cms',
-    categoryLabel: 'CMS & Web Platform',
-    description: 'High-performance content management platform with SEO optimization.',
-    image: 'https://media.yaskur.com/file/src/portfolio/2.jpg'
-  },
-  {
-    id: 'editorial-portal',
-    title: 'Editorial & Media Portal',
-    category: 'cms',
-    categoryLabel: 'CMS',
-    description: 'Fast, cache-first publishing architecture engineered for heavy traffic.',
-    image: 'https://media.yaskur.com/file/src/portfolio/4.jpg'
-  },
-  {
-    id: 'corporate-showcase',
-    title: 'Corporate Brand Showcase',
-    category: 'company',
-    categoryLabel: 'Company Profile',
-    description: 'Responsive company profile with refined editorial layout and fast load time.',
-    image: 'https://media.yaskur.com/file/src/portfolio/5.jpg'
-  },
-  {
-    id: 'creative-studio',
-    title: 'Creative Studio Identity',
-    category: 'company',
-    categoryLabel: 'Company Profile',
-    description: 'Modern visual storytelling and digital presence for creative teams.',
-    image: 'https://media.yaskur.com/file/src/portfolio/6.jpg'
+    tagline: 'Real-time multilingual translation for Google Chat',
+    category: 'workspace',
+    categoryLabel: 'Google Workspace',
+    platform: 'Google Chat App',
+    status: 'Marketplace',
+    icon: 'translate',
+    impact: 'Instant translation across 100+ languages',
+    impactDetail: 'Bridges language barriers inside Google Chat',
+    description:
+      'Multilingual chat translation assistant for Google Chat that translates messages across 100+ languages directly in conversation so global teams communicate effortlessly.',
+    story:
+      'Designed to remove language friction for international teams and clients collaborating in Google Chat, keeping conversations flowing naturally without copy-pasting into external translators.',
+    highlights: [
+      'Translates messages across 100+ languages right inside Google Chat',
+      'Helps multicultural and remote teams collaborate without app switching',
+      'Built for fast, inclusive communication with international teammates and clients'
+    ],
+    tags: ['Google Chat', 'Google Workspace', 'Translation', 'Multilingual'],
+    links: []
   }
 ];
 

@@ -3,64 +3,157 @@
   import { SITE, PROJECTS, type ProjectItem } from '$lib/data/profile';
   import Seo from '$lib/components/Seo.svelte';
 
-  let activeCategory = $state<'all' | 'apps' | 'cms' | 'company'>('all');
-  let previewItem = $state<ProjectItem | null>(null);
-  let lightboxDialog = $state<HTMLDialogElement | null>(null);
+  type CategoryFilter = 'all' | ProjectItem['category'];
+
+  let activeCategory = $state<CategoryFilter>('all');
+  let selectedProject = $state<ProjectItem | null>(null);
+  let detailDialog = $state<HTMLDialogElement | null>(null);
   let lastTrigger: HTMLElement | null = null;
 
-  const tabs: { id: 'all' | 'apps' | 'cms' | 'company'; label: string }[] = [
+  const tabs: { id: CategoryFilter; label: string }[] = [
     { id: 'all', label: 'All' },
-    { id: 'apps', label: 'Apps & Bots' },
-    { id: 'cms', label: 'CMS' },
-    { id: 'company', label: 'Company Profile' }
+    { id: 'workspace', label: 'Google Workspace' },
+    { id: 'ai-oss', label: 'AI & Open Source' },
+    { id: 'enterprise', label: 'Client Systems' },
+    { id: 'mobile', label: 'Mobile' }
   ];
+
+  const counts = $derived<Record<CategoryFilter, number>>({
+    all: PROJECTS.length,
+    workspace: PROJECTS.filter((p) => p.category === 'workspace').length,
+    'ai-oss': PROJECTS.filter((p) => p.category === 'ai-oss').length,
+    enterprise: PROJECTS.filter((p) => p.category === 'enterprise').length,
+    mobile: PROJECTS.filter((p) => p.category === 'mobile').length
+  });
 
   const filtered = $derived(
     activeCategory === 'all' ? PROJECTS : PROJECTS.filter((p) => p.category === activeCategory)
   );
 
-  async function openPreview(project: ProjectItem, trigger?: EventTarget | null) {
+  async function openDetail(project: ProjectItem, trigger?: EventTarget | null) {
     lastTrigger = trigger instanceof HTMLElement ? trigger : (document.activeElement as HTMLElement | null);
-    previewItem = project;
+    selectedProject = project;
     await tick();
-    if (lightboxDialog && !lightboxDialog.open) {
-      lightboxDialog.showModal();
+    if (detailDialog && !detailDialog.open) {
+      detailDialog.showModal();
     }
   }
 
-  function closePreview() {
-    if (lightboxDialog?.open) {
-      lightboxDialog.close();
+  function closeDetail() {
+    if (detailDialog?.open) {
+      detailDialog.close();
     }
   }
 
   function handleDialogClose() {
-    previewItem = null;
+    selectedProject = null;
     lastTrigger?.focus();
     lastTrigger = null;
   }
 
   function handleBackdropClick(e: MouseEvent) {
-    if (e.target === lightboxDialog) {
-      closePreview();
+    if (e.target === detailDialog) {
+      closeDetail();
     }
+  }
+
+  function isLiveStatus(status: ProjectItem['status']) {
+    return status !== 'Private Client';
   }
 </script>
 
 <Seo
   title="Projects - {SITE.shortName}"
-  description="Selected web applications, Google Workspace bots, CMS platforms, and digital products by {SITE.name}."
+  description="Shipped software products and engineering work by {SITE.name}: AICSbench, Robaca, custom email marketing infrastructure, and Google Workspace apps."
   path="/projects"
 />
+
+{#snippet projectIcon(icon: ProjectItem['icon'])}
+  {#if icon === 'benchmark'}
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3 3v18h18" />
+      <rect x="7" y="12" width="3" height="6" rx="0.5" />
+      <rect x="12" y="8" width="3" height="10" rx="0.5" />
+      <rect x="17" y="5" width="3" height="13" rx="0.5" />
+    </svg>
+  {:else if icon === 'mail'}
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="2" y="4" width="20" height="16" rx="2" />
+      <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+    </svg>
+  {:else if icon === 'book'}
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+      <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+    </svg>
+  {:else if icon === 'wheel'}
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="12" cy="12" r="2.5" />
+      <path d="M12 3v6.5M12 14.5V21M3 12h6.5M14.5 12H21" />
+      <path d="m5.64 5.64 4.6 4.6M13.76 13.76l4.6 4.6M18.36 5.64l-4.6 4.6M10.24 13.76l-4.6 4.6" />
+    </svg>
+  {:else if icon === 'poll'}
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="3" y="4" width="18" height="4" rx="1" />
+      <rect x="3" y="10" width="12" height="4" rx="1" />
+      <rect x="3" y="16" width="15" height="4" rx="1" />
+    </svg>
+  {:else}
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="m5 8 6 6" />
+      <path d="m4 14 6-6 2-3" />
+      <path d="M2 5h12" />
+      <path d="M7 2h1" />
+      <path d="m22 22-5-10-5 10" />
+      <path d="M14 18h6" />
+    </svg>
+  {/if}
+{/snippet}
+
+{#snippet linkIcon(kind?: 'primary' | 'github' | 'store' | 'secondary')}
+  {#if kind === 'github'}
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z" />
+    </svg>
+  {:else if kind === 'store'}
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+      <path d="M3 6h18" />
+      <path d="M16 10a4 4 0 0 1-8 0" />
+    </svg>
+  {:else}
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+      <polyline points="15 3 21 3 21 9" />
+      <line x1="10" x2="21" y1="14" y2="3" />
+    </svg>
+  {/if}
+{/snippet}
 
 <section class="page-section">
   <div class="container">
     <div class="page-header">
       <span class="section-eyebrow">Selected Work</span>
-      <h1 class="page-title">Things I've built over the years.</h1>
+      <h1 class="page-title">Real products I've built and shipped.</h1>
       <p class="page-lead">
-        A collection of productivity apps, custom CMS architectures, and web platforms crafted for teams and businesses.
+        No mockups or dummy case studies. Every project here is a real product or system running in production for teams, clients, or my own family.
       </p>
+    </div>
+
+    <div class="projects-stats" aria-label="Projects summary">
+      <div class="stat-card">
+        <span class="stat-value">6</span>
+        <span class="stat-label">Shipped Products</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-value">$2,000/mo</span>
+        <span class="stat-label">Client Cost Saved ($3k to $1k)</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-value">4</span>
+        <span class="stat-label">Platforms (Web, Android, Meet, Chat)</span>
+      </div>
     </div>
 
     <div class="filter-tabs" role="group" aria-label="Project categories">
@@ -72,96 +165,261 @@
           onclick={() => (activeCategory = tab.id)}
         >
           {tab.label}
+          <span class="tab-count">{counts[tab.id]}</span>
         </button>
       {/each}
     </div>
 
     <div class="projects-grid">
       {#each filtered as project (project.id)}
-        <article class="project-card">
-          <div class="project-thumb">
-            <img src={project.image} alt={project.title} loading="lazy" />
-            <div class="project-overlay">
-              <button
-                type="button"
-                class="overlay-btn"
-                onclick={(e) => openPreview(project, e.currentTarget)}
-                aria-label="Preview {project.title}"
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" />
-                </svg>
-              </button>
-              {#if project.url}
-                <a
-                  href={project.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="overlay-btn"
-                  aria-label="Visit {project.title}"
-                >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                    <polyline points="15 3 21 3 21 9" /><line x1="10" x2="21" y1="14" y2="3" />
-                  </svg>
-                </a>
-              {/if}
+        <article class={['project-card', { featured: project.featured }]}>
+          <div class="project-top">
+            <div class="project-identity">
+              <div class="project-icon-tile">
+                {@render projectIcon(project.icon)}
+              </div>
+              <div class="project-meta">
+                <span class="project-cat">{project.categoryLabel}</span>
+                <span class="project-platform">{project.platform}</span>
+              </div>
             </div>
+            <span class={['badge', isLiveStatus(project.status) ? 'badge-upcoming' : 'badge-past']}>
+              {#if isLiveStatus(project.status)}
+                <span class="dot-live" aria-hidden="true"></span>
+              {/if}
+              {project.status}
+            </span>
           </div>
 
-          <div class="project-info">
-            <span class="project-cat">{project.categoryLabel}</span>
+          <div class="project-heading">
             <h2>
-              {#if project.url}
-                <a href={project.url} target="_blank" rel="noopener noreferrer">{project.title}</a>
+              {#if project.links[0]}
+                <a href={project.links[0].url} target="_blank" rel="noopener noreferrer">{project.title}</a>
               {:else}
                 {project.title}
               {/if}
             </h2>
-            <p>{project.description}</p>
+            <p class="project-tagline">{project.tagline}</p>
+          </div>
+
+          <p class="project-desc">{project.description}</p>
+
+          <div class="impact-box">
+            <span class="impact-title">{project.impact}</span>
+            {#if project.impactDetail}
+              <span class="impact-detail">{project.impactDetail}</span>
+            {/if}
+          </div>
+
+          <ul class="project-highlights" aria-label="Key highlights">
+            {#each project.highlights.slice(0, 3) as item}
+              <li>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+                <span>{item}</span>
+              </li>
+            {/each}
+          </ul>
+
+          <div class="project-tags">
+            {#each project.tags as tag}
+              <span class="tag-pill">{tag}</span>
+            {/each}
+          </div>
+
+          <div class="project-footer">
+            <div class="project-links">
+              {#if project.links.length > 0}
+                {#each project.links as link}
+                  <a
+                    href={link.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class={['btn btn-sm', link.kind === 'primary' || link.kind === 'store' ? 'btn-primary' : 'btn-outline']}
+                  >
+                    {@render linkIcon(link.kind)}
+                    <span>{link.label}</span>
+                  </a>
+                {/each}
+              {:else}
+                <span class="footer-note">
+                  {project.category === 'enterprise' ? 'Private Client System' : 'Google Workspace Marketplace'}
+                </span>
+              {/if}
+            </div>
+
+            <button
+              type="button"
+              class="details-btn"
+              onclick={(e) => openDetail(project, e.currentTarget)}
+              aria-label="View details for {project.title}"
+            >
+              Details
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14" />
+                <path d="m12 5 7 7-7 7" />
+              </svg>
+            </button>
           </div>
         </article>
       {/each}
     </div>
+
+    <aside class="projects-cta" aria-label="Work together">
+      <div class="cta-copy">
+        <span class="section-eyebrow">Custom Engineering</span>
+        <h2>Have a product idea or an expensive SaaS workflow you want to optimize?</h2>
+        <p>From cost-saving internal platforms to Google Workspace add-ons and production web apps, let's build something pragmatic that delivers real results.</p>
+      </div>
+      <a href="/contact" class="btn btn-primary btn-lg">Get in Touch</a>
+    </aside>
   </div>
 </section>
 
-<!-- Native Lightbox Dialog -->
+<!-- Native Project Detail Dialog -->
 <dialog
-  bind:this={lightboxDialog}
-  class="lightbox-native"
-  aria-label={previewItem?.title ?? 'Project preview'}
+  bind:this={detailDialog}
+  class="project-modal-native"
+  aria-label={selectedProject ? `${selectedProject.title} details` : 'Project details'}
   onclose={handleDialogClose}
   onclick={handleBackdropClick}
 >
-  {#if previewItem}
-    <div class="lightbox-dialog">
-      <button type="button" class="modal-close" onclick={closePreview} aria-label="Close preview">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+  {#if selectedProject}
+    <div class="modal-dialog project-modal-card">
+      <button type="button" class="modal-close" onclick={closeDetail} aria-label="Close project details">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
         </svg>
       </button>
-      <img src={previewItem.image} alt={previewItem.title} />
-      <p>{previewItem.title} - {previewItem.categoryLabel}</p>
+
+      <div class="modal-head">
+        <div class="project-icon-tile modal-icon-tile">
+          {@render projectIcon(selectedProject.icon)}
+        </div>
+        <div class="modal-badges">
+          <span class="badge badge-category">{selectedProject.categoryLabel}</span>
+          <span class="badge badge-role">{selectedProject.platform}</span>
+          <span class={['badge', isLiveStatus(selectedProject.status) ? 'badge-upcoming' : 'badge-past']}>
+            {#if isLiveStatus(selectedProject.status)}
+              <span class="dot-live" aria-hidden="true"></span>
+            {/if}
+            {selectedProject.status}
+          </span>
+        </div>
+      </div>
+
+      <h2 class="modal-title">{selectedProject.title}</h2>
+      <p class="modal-tagline">{selectedProject.tagline}</p>
+
+      <div class="impact-box modal-impact">
+        <span class="impact-title">{selectedProject.impact}</span>
+        {#if selectedProject.impactDetail}
+          <span class="impact-detail">{selectedProject.impactDetail}</span>
+        {/if}
+      </div>
+
+      <div class="modal-section">
+        <h3>Story &amp; Background</h3>
+        <p>{selectedProject.story}</p>
+      </div>
+
+      <div class="modal-section">
+        <h3>Key Highlights</h3>
+        <ul class="project-highlights modal-highlights">
+          {#each selectedProject.highlights as item}
+            <li>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+              <span>{item}</span>
+            </li>
+          {/each}
+        </ul>
+      </div>
+
+      <div class="project-tags modal-tags">
+        {#each selectedProject.tags as tag}
+          <span class="tag-pill">{tag}</span>
+        {/each}
+      </div>
+
+      <div class="modal-actions">
+        {#each selectedProject.links as link}
+          <a
+            href={link.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            class={['btn btn-sm', link.kind === 'primary' || link.kind === 'store' ? 'btn-primary' : 'btn-outline']}
+          >
+            {@render linkIcon(link.kind)}
+            <span>{link.label}</span>
+          </a>
+        {/each}
+        {#if selectedProject.category === 'enterprise'}
+          <a href="/contact" class="btn btn-primary btn-sm" onclick={closeDetail}>
+            Discuss a similar project
+          </a>
+        {/if}
+        <button type="button" class="btn btn-outline btn-sm" onclick={closeDetail}>Close</button>
+      </div>
     </div>
   {/if}
 </dialog>
 
 <style>
+  /* Summary Stats */
+  .projects-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 36px;
+  }
+
+  .stat-card {
+    padding: 20px 22px;
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .stat-value {
+    font-family: var(--font-display);
+    font-size: clamp(1.45rem, 2.5vw, 1.9rem);
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+
+  .stat-label {
+    font-size: 13px;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  /* Filter Tabs */
   .filter-tabs {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    margin-bottom: 36px;
+    margin-bottom: 32px;
   }
 
   .filter-tab {
-    padding: 9px 20px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 18px;
     border-radius: var(--radius-pill);
     border: 1px solid var(--border);
     background: var(--surface);
     color: var(--text-muted);
-    font-size: 14px;
+    font-size: 13.5px;
     font-weight: 500;
     cursor: pointer;
     transition: all var(--transition);
@@ -172,6 +430,12 @@
     color: var(--accent);
   }
 
+  .filter-tab:focus-visible,
+  .details-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
   .filter-tab.active {
     background: var(--accent);
     border-color: var(--accent);
@@ -179,156 +443,379 @@
     font-weight: 600;
   }
 
+  .tab-count {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 1px 7px;
+    border-radius: var(--radius-pill);
+    background: var(--bg-alt);
+    color: var(--text-subtle);
+  }
+
+  .filter-tab.active .tab-count {
+    background: rgba(17, 18, 20, 0.16);
+    color: #111214;
+  }
+
+  /* Grid & Cards */
   .projects-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     gap: 24px;
   }
 
   .project-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 28px;
+    border-radius: var(--radius-lg);
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
     overflow: hidden;
     transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition);
   }
 
+  .project-card.featured::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), rgba(196, 155, 102, 0.18));
+  }
+
   .project-card:hover {
-    transform: translateY(-4px);
+    transform: translateY(-3px);
     box-shadow: var(--shadow-md);
     border-color: var(--accent-border);
   }
 
-  .project-thumb {
-    position: relative;
-    aspect-ratio: 16 / 11;
-    overflow: hidden;
-    background: #1a1c20;
+  .project-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
   }
 
-  .project-thumb img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: transform 0.5s ease;
-  }
-
-  .project-card:hover .project-thumb img {
-    transform: scale(1.06);
-  }
-
-  .project-overlay {
-    position: absolute;
-    inset: 0;
-    background: rgba(17, 18, 20, 0.64);
+  .project-identity {
     display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 12px;
-    opacity: 0;
-    transition: opacity var(--transition);
+    gap: 14px;
+    min-width: 0;
   }
 
-  .project-card:hover .project-overlay,
-  .project-card:focus-within .project-overlay {
-    opacity: 1;
-  }
-
-  .overlay-btn {
+  .project-icon-tile {
+    flex-shrink: 0;
     width: 44px;
     height: 44px;
-    border-radius: 50%;
-    border: 1px solid rgba(255, 255, 255, 0.28);
-    background: rgba(255, 255, 255, 0.14);
-    backdrop-filter: blur(6px);
-    color: #ffffff;
+    border-radius: 12px;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    color: var(--accent);
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    cursor: pointer;
   }
 
-  .overlay-btn:hover,
-  .overlay-btn:focus-visible {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: #111214;
-    outline: 2px solid #ffffff;
-    outline-offset: 2px;
-  }
-
-  .project-info {
-    padding: 20px 22px 24px;
+  .project-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
   }
 
   .project-cat {
-    display: inline-block;
     font-family: var(--font-mono);
-    font-size: 11.5px;
-    color: var(--accent);
+    font-size: 11px;
+    font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    margin-bottom: 6px;
-  }
-
-  .project-info h2 {
-    font-size: 18px;
-    margin-bottom: 6px;
-  }
-
-  .project-info h2 a:hover {
     color: var(--accent);
   }
 
-  .project-info p {
+  .project-platform {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--text-subtle);
+  }
+
+  .project-heading h2 {
+    font-size: 21px;
+    font-weight: 700;
+    margin-bottom: 5px;
+  }
+
+  .project-heading h2 a {
+    transition: color var(--transition);
+  }
+
+  .project-heading h2 a:hover {
+    color: var(--accent);
+  }
+
+  .project-tagline {
     font-size: 14px;
+    font-weight: 500;
     color: var(--text-muted);
   }
 
-  .lightbox-native {
+  .project-desc {
+    font-size: 14.5px;
+    color: var(--text-muted);
+    line-height: 1.65;
+  }
+
+  /* Impact Callout */
+  .impact-box {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 13px 16px;
+    border-radius: var(--radius-sm);
+    background: var(--accent-soft);
+    border-left: 3px solid var(--accent);
+  }
+
+  .impact-title {
+    font-family: var(--font-display);
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .impact-detail {
+    font-size: 12.5px;
+    color: var(--text-muted);
+  }
+
+  /* Highlights */
+  .project-highlights {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .project-highlights li {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    font-size: 13.5px;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  .project-highlights svg {
+    flex-shrink: 0;
+    color: var(--accent);
+    margin-top: 3px;
+  }
+
+  /* Tags */
+  .project-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+
+  .tag-pill {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    background: var(--bg-alt);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+  }
+
+  /* Footer */
+  .project-footer {
+    margin-top: auto;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .project-links {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .footer-note {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--text-subtle);
+  }
+
+  .details-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 4px;
+    background: transparent;
+    border: none;
+    color: var(--text);
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: color var(--transition), gap var(--transition);
+  }
+
+  .details-btn:hover {
+    color: var(--accent);
+    gap: 9px;
+  }
+
+  /* Bottom CTA */
+  .projects-cta {
+    margin-top: 48px;
+    padding: 36px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 28px;
+    flex-wrap: wrap;
+  }
+
+  .cta-copy {
+    max-width: 640px;
+  }
+
+  .cta-copy h2 {
+    font-size: clamp(1.3rem, 2.2vw, 1.75rem);
+    margin-bottom: 10px;
+  }
+
+  .cta-copy p {
+    font-size: 15px;
+    color: var(--text-muted);
+  }
+
+  /* Detail Modal */
+  .project-modal-native {
     margin: auto;
     padding: 16px;
     border: none;
     background: transparent;
-    max-width: min(880px, 100vw);
     width: 100%;
+    max-width: 680px;
     overflow: visible;
+    color: var(--text);
   }
 
-  .lightbox-native::backdrop {
-    background: rgba(10, 11, 13, 0.82);
+  .project-modal-native::backdrop {
+    background: rgba(10, 11, 13, 0.78);
     backdrop-filter: blur(8px);
   }
 
-  .lightbox-dialog {
-    position: relative;
-    width: 100%;
-    text-align: center;
+  .project-modal-card {
+    max-width: 100%;
+    padding: 32px;
   }
 
-  .lightbox-dialog img {
-    max-height: 78vh;
-    margin: 0 auto;
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-lg);
+  .modal-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding-right: 40px;
+    margin-bottom: 18px;
   }
 
-  .lightbox-dialog p {
-    margin-top: 14px;
-    color: #f3f4f6;
-    font-family: var(--font-display);
-    font-size: 16px;
+  .modal-icon-tile {
+    width: 48px;
+    height: 48px;
   }
 
-  @media (max-width: 960px) {
+  .modal-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .modal-title {
+    font-size: clamp(1.4rem, 2.6vw, 1.85rem);
+    margin-bottom: 6px;
+  }
+
+  .modal-tagline {
+    font-size: 15px;
+    color: var(--text-muted);
+    margin-bottom: 20px;
+  }
+
+  .modal-impact {
+    margin-bottom: 22px;
+  }
+
+  .modal-section {
+    margin-bottom: 22px;
+  }
+
+  .modal-section h3 {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: var(--accent);
+    margin-bottom: 10px;
+  }
+
+  .modal-section p {
+    font-size: 14.5px;
+    color: var(--text-muted);
+    line-height: 1.7;
+  }
+
+  .modal-highlights {
+    gap: 10px;
+  }
+
+  .modal-tags {
+    margin-bottom: 24px;
+  }
+
+  .modal-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+  }
+
+  @media (max-width: 860px) {
     .projects-grid {
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: 1fr;
+    }
+
+    .projects-stats {
+      grid-template-columns: 1fr;
     }
   }
 
   @media (max-width: 640px) {
-    .projects-grid {
-      grid-template-columns: 1fr;
+    .project-card,
+    .projects-cta,
+    .project-modal-card {
+      padding: 22px;
+    }
+
+    .project-top {
+      flex-direction: column;
+      align-items: flex-start;
     }
   }
 </style>
