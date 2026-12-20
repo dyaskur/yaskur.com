@@ -170,7 +170,16 @@ export const PROJECTS: ProjectItem[] = [
     ],
     tags: ['Google Chat', 'Google Workspace', 'Productivity Bot', 'Collaboration'],
     links: [
-      { label: 'absolute-poll.yaskur.com', url: 'https://absolute-poll.yaskur.com', kind: 'primary' }
+      {
+        label: 'Workspace Marketplace',
+        url: 'https://workspace.google.com/marketplace/app/absolute_poll/687007803052',
+        kind: 'store'
+      },
+      {
+        label: 'Website',
+        url: 'https://absolute-poll.yaskur.com',
+        kind: 'secondary'
+      }
     ],
     featured: true
   },
@@ -197,7 +206,13 @@ export const PROJECTS: ProjectItem[] = [
       'Built for fast, inclusive communication with international teammates and clients'
     ],
     tags: ['Google Chat', 'Google Workspace', 'Translation', 'Multilingual'],
-    links: [],
+    links: [
+      {
+        label: 'Workspace Marketplace',
+        url: 'https://workspace.google.com/marketplace/app/abang_translator/963775668283',
+        kind: 'store'
+      }
+    ],
     featured: true
   },
   {
