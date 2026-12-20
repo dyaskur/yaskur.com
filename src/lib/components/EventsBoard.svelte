@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount, tick } from 'svelte';
   import { EVENTS, formatEventDate, getEventStatus, type EventItem } from '$lib/data/events';
 
   interface Props {
@@ -11,12 +12,23 @@
   let categoryFilter = $state<string>('All');
   let query = $state('');
   let view = $state<'list' | 'grid'>('list');
+  let now = $state(new Date());
+
   let selectedEvent = $state<EventItem | null>(null);
+  let detailDialog = $state<HTMLDialogElement | null>(null);
+  let lastTrigger: HTMLElement | null = null;
+
+  onMount(() => {
+    const timer = setInterval(() => {
+      now = new Date();
+    }, 60_000);
+    return () => clearInterval(timer);
+  });
 
   const enrichedEvents = $derived(
     EVENTS.map((ev) => ({
       ...ev,
-      computedStatus: getEventStatus(ev),
+      computedStatus: getEventStatus(ev, now),
       dateParts: formatEventDate(ev.date)
     })).sort((a, b) => {
       if (a.computedStatus !== b.computedStatus) {
@@ -64,40 +76,70 @@
     });
   });
 
+  const selectedMeta = $derived(
+    selectedEvent
+      ? {
+          status: getEventStatus(selectedEvent, now),
+          date: formatEventDate(selectedEvent.date)
+        }
+      : null
+  );
+
   function isExternal(url?: string) {
     return Boolean(url && /^https?:\/\//i.test(url));
   }
 
-  function handleKeydown(e: KeyboardEvent) {
-    if (e.key === 'Escape' && selectedEvent) selectedEvent = null;
+  async function openEvent(ev: EventItem, trigger?: EventTarget | null) {
+    lastTrigger = trigger instanceof HTMLElement ? trigger : (document.activeElement as HTMLElement | null);
+    selectedEvent = ev;
+    await tick();
+    if (detailDialog && !detailDialog.open) {
+      detailDialog.showModal();
+    }
+  }
+
+  function closeEvent() {
+    if (detailDialog?.open) {
+      detailDialog.close();
+    }
+  }
+
+  function handleDialogClose() {
+    selectedEvent = null;
+    lastTrigger?.focus();
+    lastTrigger = null;
+  }
+
+  function handleBackdropClick(e: MouseEvent) {
+    if (e.target === detailDialog) {
+      closeEvent();
+    }
   }
 </script>
 
-<svelte:window onkeydown={handleKeydown} />
-
 {#if !compact}
   <div class="events-toolbar">
-    <div class="events-status-tabs" role="tablist" aria-label="Filter events by status">
+    <div class="events-status-tabs" role="group" aria-label="Filter events by status">
       <button
         type="button"
-        class="status-tab"
-        class:active={statusFilter === 'all'}
+        class={['status-tab', { active: statusFilter === 'all' }]}
+        aria-pressed={statusFilter === 'all'}
         onclick={() => (statusFilter = 'all')}
       >
         All <span class="tab-count">{counts.all}</span>
       </button>
       <button
         type="button"
-        class="status-tab"
-        class:active={statusFilter === 'upcoming'}
+        class={['status-tab', { active: statusFilter === 'upcoming' }]}
+        aria-pressed={statusFilter === 'upcoming'}
         onclick={() => (statusFilter = 'upcoming')}
       >
         <span class="dot-live"></span> Upcoming <span class="tab-count">{counts.upcoming}</span>
       </button>
       <button
         type="button"
-        class="status-tab"
-        class:active={statusFilter === 'past'}
+        class={['status-tab', { active: statusFilter === 'past' }]}
+        aria-pressed={statusFilter === 'past'}
         onclick={() => (statusFilter = 'past')}
       >
         Past <span class="tab-count">{counts.past}</span>
@@ -120,8 +162,8 @@
       <div class="view-switcher" role="group" aria-label="Switch event layout">
         <button
           type="button"
-          class="view-btn"
-          class:active={view === 'list'}
+          class={['view-btn', { active: view === 'list' }]}
+          aria-pressed={view === 'list'}
           onclick={() => (view = 'list')}
           title="List view"
           aria-label="List view"
@@ -133,8 +175,8 @@
         </button>
         <button
           type="button"
-          class="view-btn"
-          class:active={view === 'grid'}
+          class={['view-btn', { active: view === 'grid' }]}
+          aria-pressed={view === 'grid'}
           onclick={() => (view = 'grid')}
           title="Grid view"
           aria-label="Grid view"
@@ -149,12 +191,12 @@
   </div>
 
   {#if categories.length > 2}
-    <div class="event-categories" aria-label="Filter by category">
+    <div class="event-categories" role="group" aria-label="Filter by category">
       {#each categories as cat}
         <button
           type="button"
-          class="cat-chip"
-          class:active={categoryFilter === cat}
+          class={['cat-chip', { active: categoryFilter === cat }]}
+          aria-pressed={categoryFilter === cat}
           onclick={() => (categoryFilter = cat)}
         >
           {cat}
@@ -164,7 +206,7 @@
   {/if}
 {/if}
 
-<div class="events-container" class:view-list={view === 'list'} class:view-grid={view === 'grid'}>
+<div class={['events-container', { 'view-list': view === 'list', 'view-grid': view === 'grid' }]}>
   {#if filteredEvents.length === 0}
     <div class="events-empty">
       <p><strong>No events found</strong> matching your filter.</p>
@@ -173,15 +215,16 @@
   {:else}
     {#each filteredEvents as ev (ev.id)}
       <article
-        class="event-card"
-        class:is-upcoming={ev.computedStatus === 'upcoming'}
-        class:has-poster={Boolean(ev.poster)}
+        class={[
+          'event-card',
+          { 'is-upcoming': ev.computedStatus === 'upcoming', 'has-poster': Boolean(ev.poster) }
+        ]}
       >
         {#if ev.poster}
           <button
             type="button"
             class="event-poster-thumb"
-            onclick={() => (selectedEvent = ev)}
+            onclick={(e) => openEvent(ev, e.currentTarget)}
             aria-label="View details for {ev.title}"
           >
             <img src={ev.poster} alt={ev.title} loading="lazy" />
@@ -218,7 +261,7 @@
           {/if}
 
           <h3 class="event-title">
-            <button type="button" class="title-btn" onclick={() => (selectedEvent = ev)}>
+            <button type="button" class="title-btn" onclick={(e) => openEvent(ev, e.currentTarget)}>
               {ev.title}
             </button>
           </h3>
@@ -259,7 +302,11 @@
         </div>
 
         <div class="event-actions">
-          <button type="button" class="btn btn-outline btn-sm" onclick={() => (selectedEvent = ev)}>
+          <button
+            type="button"
+            class="btn btn-outline btn-sm"
+            onclick={(e) => openEvent(ev, e.currentTarget)}
+          >
             Details
           </button>
           {#if ev.link}
@@ -278,23 +325,20 @@
   {/if}
 </div>
 
-{#if selectedEvent}
-  {@const evStatus = getEventStatus(selectedEvent)}
-  {@const evDate = formatEventDate(selectedEvent.date)}
-  <div class="modal-backdrop" role="presentation" onclick={() => (selectedEvent = null)}>
-    <div
-      class="modal-dialog"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="eventModalTitle"
-      tabindex="-1"
-      onclick={(e) => e.stopPropagation()}
-      onkeydown={(e) => e.stopPropagation()}
-    >
+<!-- Native Event Detail Dialog (focus trap, Escape & focus restore built-in) -->
+<dialog
+  bind:this={detailDialog}
+  class="native-dialog"
+  aria-labelledby="eventModalTitle"
+  onclose={handleDialogClose}
+  onclick={handleBackdropClick}
+>
+  {#if selectedEvent && selectedMeta}
+    <div class="modal-dialog">
       <button
         type="button"
         class="modal-close"
-        onclick={() => (selectedEvent = null)}
+        onclick={closeEvent}
         aria-label="Close modal"
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -309,8 +353,8 @@
       {/if}
 
       <div class="event-badges">
-        <span class="badge {evStatus === 'upcoming' ? 'badge-upcoming' : 'badge-past'}">
-          {#if evStatus === 'upcoming'}
+        <span class="badge {selectedMeta.status === 'upcoming' ? 'badge-upcoming' : 'badge-past'}">
+          {#if selectedMeta.status === 'upcoming'}
             <span class="dot-live"></span> Upcoming
           {:else}
             Past Event
@@ -329,7 +373,7 @@
       <div class="modal-meta-grid">
         <div>
           <span class="modal-meta-label">Date</span>
-          <strong>{evDate.full}</strong>
+          <strong>{selectedMeta.date.full}</strong>
         </div>
         <div>
           <span class="modal-meta-label">Time</span>
@@ -365,19 +409,19 @@
             href={selectedEvent.link}
             target={isExternal(selectedEvent.link) ? '_blank' : undefined}
             rel={isExternal(selectedEvent.link) ? 'noopener noreferrer' : undefined}
-            onclick={() => (selectedEvent = null)}
+            onclick={closeEvent}
             class="btn btn-primary"
           >
             {selectedEvent.linkLabel ?? 'Event Info'}
           </a>
         {/if}
-        <button type="button" class="btn btn-outline" onclick={() => (selectedEvent = null)}>
+        <button type="button" class="btn btn-outline" onclick={closeEvent}>
           Close
         </button>
       </div>
     </div>
-  </div>
-{/if}
+  {/if}
+</dialog>
 
 <style>
   .events-toolbar {
@@ -724,6 +768,22 @@
   .empty-sub {
     font-size: 13.5px;
     margin-top: 6px;
+  }
+
+  .native-dialog {
+    margin: auto;
+    padding: 0;
+    border: none;
+    background: transparent;
+    max-width: min(600px, calc(100vw - 32px));
+    width: 100%;
+    overflow: visible;
+    color: var(--text);
+  }
+
+  .native-dialog::backdrop {
+    background: rgba(10, 11, 13, 0.78);
+    backdrop-filter: blur(8px);
   }
 
   .modal-poster-wrap {

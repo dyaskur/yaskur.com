@@ -1,12 +1,26 @@
 <script lang="ts">
-  import { SITE, EXPERIENCES, EDUCATION, SKILLS, SERVICES } from '$lib/data/profile';
+  import { SITE, EXPERIENCES, EDUCATION, SKILLS, SERVICES, SOCIALS } from '$lib/data/profile';
   import SocialLinks from '$lib/components/SocialLinks.svelte';
+  import Seo from '$lib/components/Seo.svelte';
+
+  const personJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    name: SITE.name,
+    url: `${SITE.url}/about`,
+    image: SITE.avatar,
+    jobTitle: 'Software Engineer & DevOps',
+    sameAs: SOCIALS.map((s) => s.url)
+  };
 </script>
 
-<svelte:head>
-  <title>About — {SITE.shortName}</title>
-  <meta name="description" content="About {SITE.name} — Software Engineer, Web Developer, DevOps & System Administrator in Yogyakarta." />
-</svelte:head>
+<Seo
+  title="About — {SITE.shortName}"
+  description="About {SITE.name} — Software Engineer, Web Developer, DevOps & System Administrator in Yogyakarta."
+  path="/about"
+  type="profile"
+  jsonLd={personJsonLd}
+/>
 
 <section class="page-section">
   <div class="container">

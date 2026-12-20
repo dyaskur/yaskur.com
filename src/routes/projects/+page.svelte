@@ -1,8 +1,12 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import { SITE, PROJECTS, type ProjectItem } from '$lib/data/profile';
+  import Seo from '$lib/components/Seo.svelte';
 
   let activeCategory = $state<'all' | 'apps' | 'cms' | 'company'>('all');
   let previewItem = $state<ProjectItem | null>(null);
+  let lightboxDialog = $state<HTMLDialogElement | null>(null);
+  let lastTrigger: HTMLElement | null = null;
 
   const tabs: { id: 'all' | 'apps' | 'cms' | 'company'; label: string }[] = [
     { id: 'all', label: 'All' },
@@ -15,17 +19,39 @@
     activeCategory === 'all' ? PROJECTS : PROJECTS.filter((p) => p.category === activeCategory)
   );
 
-  function handleKeydown(e: KeyboardEvent) {
-    if (e.key === 'Escape' && previewItem) previewItem = null;
+  async function openPreview(project: ProjectItem, trigger?: EventTarget | null) {
+    lastTrigger = trigger instanceof HTMLElement ? trigger : (document.activeElement as HTMLElement | null);
+    previewItem = project;
+    await tick();
+    if (lightboxDialog && !lightboxDialog.open) {
+      lightboxDialog.showModal();
+    }
+  }
+
+  function closePreview() {
+    if (lightboxDialog?.open) {
+      lightboxDialog.close();
+    }
+  }
+
+  function handleDialogClose() {
+    previewItem = null;
+    lastTrigger?.focus();
+    lastTrigger = null;
+  }
+
+  function handleBackdropClick(e: MouseEvent) {
+    if (e.target === lightboxDialog) {
+      closePreview();
+    }
   }
 </script>
 
-<svelte:window onkeydown={handleKeydown} />
-
-<svelte:head>
-  <title>Projects — {SITE.shortName}</title>
-  <meta name="description" content="Selected web applications, Google Workspace bots, CMS platforms, and digital products by {SITE.name}." />
-</svelte:head>
+<Seo
+  title="Projects — {SITE.shortName}"
+  description="Selected web applications, Google Workspace bots, CMS platforms, and digital products by {SITE.name}."
+  path="/projects"
+/>
 
 <section class="page-section">
   <div class="container">
@@ -37,12 +63,12 @@
       </p>
     </div>
 
-    <div class="filter-tabs" role="tablist" aria-label="Project categories">
+    <div class="filter-tabs" role="group" aria-label="Project categories">
       {#each tabs as tab}
         <button
           type="button"
-          class="filter-tab"
-          class:active={activeCategory === tab.id}
+          class={['filter-tab', { active: activeCategory === tab.id }]}
+          aria-pressed={activeCategory === tab.id}
           onclick={() => (activeCategory = tab.id)}
         >
           {tab.label}
@@ -59,7 +85,7 @@
               <button
                 type="button"
                 class="overlay-btn"
-                onclick={() => (previewItem = project)}
+                onclick={(e) => openPreview(project, e.currentTarget)}
                 aria-label="Preview {project.title}"
               >
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -100,18 +126,17 @@
   </div>
 </section>
 
-{#if previewItem}
-  <div class="modal-backdrop" role="presentation" onclick={() => (previewItem = null)}>
-    <div
-      class="lightbox-dialog"
-      role="dialog"
-      aria-modal="true"
-      aria-label={previewItem.title}
-      tabindex="-1"
-      onclick={(e) => e.stopPropagation()}
-      onkeydown={(e) => e.stopPropagation()}
-    >
-      <button type="button" class="modal-close" onclick={() => (previewItem = null)} aria-label="Close preview">
+<!-- Native Lightbox Dialog -->
+<dialog
+  bind:this={lightboxDialog}
+  class="lightbox-native"
+  aria-label={previewItem?.title ?? 'Project preview'}
+  onclose={handleDialogClose}
+  onclick={handleBackdropClick}
+>
+  {#if previewItem}
+    <div class="lightbox-dialog">
+      <button type="button" class="modal-close" onclick={closePreview} aria-label="Close preview">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
         </svg>
@@ -119,8 +144,8 @@
       <img src={previewItem.image} alt={previewItem.title} />
       <p>{previewItem.title} — {previewItem.categoryLabel}</p>
     </div>
-  </div>
-{/if}
+  {/if}
+</dialog>
 
 <style>
   .filter-tabs {
@@ -204,7 +229,8 @@
     transition: opacity var(--transition);
   }
 
-  .project-card:hover .project-overlay {
+  .project-card:hover .project-overlay,
+  .project-card:focus-within .project-overlay {
     opacity: 1;
   }
 
@@ -222,10 +248,13 @@
     cursor: pointer;
   }
 
-  .overlay-btn:hover {
+  .overlay-btn:hover,
+  .overlay-btn:focus-visible {
     background: var(--accent);
     border-color: var(--accent);
     color: #111214;
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
   }
 
   .project-info {
@@ -256,9 +285,23 @@
     color: var(--text-muted);
   }
 
+  .lightbox-native {
+    margin: auto;
+    padding: 16px;
+    border: none;
+    background: transparent;
+    max-width: min(880px, 100vw);
+    width: 100%;
+    overflow: visible;
+  }
+
+  .lightbox-native::backdrop {
+    background: rgba(10, 11, 13, 0.82);
+    backdrop-filter: blur(8px);
+  }
+
   .lightbox-dialog {
     position: relative;
-    max-width: 860px;
     width: 100%;
     text-align: center;
   }

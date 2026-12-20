@@ -1,6 +1,7 @@
 <script lang="ts">
   import { SITE } from '$lib/data/profile';
   import SocialLinks from '$lib/components/SocialLinks.svelte';
+  import Seo from '$lib/components/Seo.svelte';
 
   let name = $state('');
   let email = $state('');
@@ -8,29 +9,43 @@
   let message = $state('');
   let statusText = $state('');
   let isError = $state(false);
+  let emailInput = $state<HTMLInputElement | null>(null);
 
-  async function handleSubmit(e: SubmitEvent) {
+  function handleSubmit(e: SubmitEvent) {
     e.preventDefault();
-    if (!name.trim() || !email.trim() || !message.trim()) {
+
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim();
+    const trimmedMessage = message.trim();
+
+    if (!trimmedName || !trimmedEmail || !trimmedMessage) {
       isError = true;
       statusText = 'Please fill in Name, Email, and Message.';
+      return;
+    }
+
+    if (emailInput && !emailInput.checkValidity()) {
+      isError = true;
+      statusText = 'Please enter a valid email address.';
+      emailInput.focus();
       return;
     }
 
     isError = false;
     statusText = 'Opening email client...';
 
-    const mailSubject = encodeURIComponent(subject.trim() || `Hello from ${name.trim()}`);
-    const mailBody = encodeURIComponent(`From: ${name.trim()} (${email.trim()})\n\n${message.trim()}`);
+    const mailSubject = encodeURIComponent(subject.trim() || `Hello from ${trimmedName}`);
+    const mailBody = encodeURIComponent(`From: ${trimmedName} (${trimmedEmail})\n\n${trimmedMessage}`);
     window.location.href = `mailto:${SITE.email}?subject=${mailSubject}&body=${mailBody}`;
     statusText = `Your message is ready to send to ${SITE.email}.`;
   }
 </script>
 
-<svelte:head>
-  <title>Contact — {SITE.shortName}</title>
-  <meta name="description" content="Get in touch with {SITE.name} for web engineering, DevOps consultation, or speaking invitations." />
-</svelte:head>
+<Seo
+  title="Contact — {SITE.shortName}"
+  description="Get in touch with {SITE.name} for web engineering, DevOps consultation, or speaking invitations."
+  path="/contact"
+/>
 
 <section class="page-section">
   <div class="container">
@@ -65,7 +80,7 @@
         </div>
       </div>
 
-      <form class="contact-form" onsubmit={handleSubmit} novalidate>
+      <form class="contact-form" onsubmit={handleSubmit}>
         <div class="form-row">
           <div class="form-field">
             <label for="formName">Name *</label>
@@ -73,7 +88,14 @@
           </div>
           <div class="form-field">
             <label for="formEmail">Email *</label>
-            <input id="formEmail" type="email" bind:value={email} placeholder="you@example.com" required />
+            <input
+              bind:this={emailInput}
+              id="formEmail"
+              type="email"
+              bind:value={email}
+              placeholder="you@example.com"
+              required
+            />
           </div>
         </div>
 
@@ -90,7 +112,7 @@
         <div class="form-actions">
           <button type="submit" class="btn btn-primary btn-lg">Send Message</button>
           {#if statusText}
-            <span class="form-status" class:error={isError} role="status">{statusText}</span>
+            <span class={['form-status', { error: isError }]} role="status">{statusText}</span>
           {/if}
         </div>
       </form>

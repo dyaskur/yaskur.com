@@ -1,8 +1,29 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { SITE, SERVICES, QUOTES } from '$lib/data/profile';
+  import { SITE, SERVICES, QUOTES, SOCIALS } from '$lib/data/profile';
   import SocialLinks from '$lib/components/SocialLinks.svelte';
   import EventsBoard from '$lib/components/EventsBoard.svelte';
+  import Seo from '$lib/components/Seo.svelte';
+
+  const personJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    name: SITE.name,
+    url: SITE.url,
+    image: SITE.avatar,
+    jobTitle: 'Software Engineer & DevOps',
+    worksFor: {
+      '@type': 'Organization',
+      name: 'RedAwning.com, Inc.'
+    },
+    address: {
+      '@type': 'PostalAddress',
+      addressLocality: 'Sleman',
+      addressRegion: 'DI Yogyakarta',
+      addressCountry: 'ID'
+    },
+    sameAs: SOCIALS.map((s) => s.url)
+  };
 
   let roleText = $state<string>(SITE.roles[0]);
   let quoteIndex = $state(0);
@@ -59,16 +80,7 @@
   }
 </script>
 
-<svelte:head>
-  <title>{SITE.title}</title>
-  <meta name="description" content={SITE.description} />
-  <meta property="og:title" content={SITE.title} />
-  <meta property="og:description" content={SITE.description} />
-  <meta property="og:type" content="website" />
-  <meta property="og:url" content={SITE.url} />
-  <meta property="og:image" content={SITE.avatar} />
-  <meta name="twitter:card" content="summary_large_image" />
-</svelte:head>
+<Seo title={SITE.title} description={SITE.description} path="/" jsonLd={personJsonLd} />
 
 <!-- ================= HERO BANNER (KEPT SIMILAR TO CURRENT) ================= -->
 <section class="hero-banner">
@@ -208,12 +220,12 @@
         <button type="button" class="quote-nav" onclick={prevQuote} aria-label="Previous quote">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6" /></svg>
         </button>
-        <div class="quote-dots" role="tablist" aria-label="Quotes">
+        <div class="quote-dots" role="group" aria-label="Quotes">
           {#each QUOTES as _, i}
             <button
               type="button"
-              class="quote-dot"
-              class:active={i === quoteIndex}
+              class={['quote-dot', { active: i === quoteIndex }]}
+              aria-pressed={i === quoteIndex}
               onclick={() => (quoteIndex = i)}
               aria-label="Quote {i + 1}"
             ></button>

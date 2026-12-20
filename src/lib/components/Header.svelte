@@ -11,6 +11,8 @@
   ];
 
   let isDark = $state(false);
+  let mobileDialog = $state<HTMLDialogElement | null>(null);
+  let menuBtn = $state<HTMLButtonElement | null>(null);
   let mobileOpen = $state(false);
 
   onMount(() => {
@@ -31,32 +33,52 @@
     return pathname === href || pathname.startsWith(`${href}/`);
   }
 
-  function handleKeydown(e: KeyboardEvent) {
-    if (e.key === 'Escape' && mobileOpen) mobileOpen = false;
+  function openMobileMenu() {
+    if (!mobileDialog || mobileDialog.open) return;
+    mobileOpen = true;
+    mobileDialog.showModal();
+  }
+
+  function closeMobileMenu() {
+    if (mobileDialog?.open) {
+      mobileDialog.close();
+    }
+  }
+
+  function handleDialogClose() {
+    mobileOpen = false;
+    menuBtn?.focus();
+  }
+
+  function handleBackdropClick(e: MouseEvent) {
+    if (e.target === mobileDialog) {
+      closeMobileMenu();
+    }
   }
 </script>
 
-<svelte:window onkeydown={handleKeydown} />
-
 <header class="site-header">
   <div class="container header-grid">
-    <!-- Left: Circular Avatar (Zain-style) -->
+    <!-- Left: Circular Avatar -->
     <div class="header-left">
       <a href="/" class="avatar-link" aria-label="Home — {SITE.shortName}">
         <img src={SITE.avatar} alt={SITE.name} width="40" height="40" />
       </a>
     </div>
 
-    <!-- Center: Floating Pill Nav (Zain-style) -->
+    <!-- Center: Floating Pill Nav -->
     <div class="header-center">
       <nav class="pill-nav" aria-label="Primary Navigation">
         <ul>
           {#each navItems as item}
-            {@const active = isActive(item.href, $page.url.pathname)}
             <li>
-              <a href={item.href} class:active aria-current={active ? 'page' : undefined}>
+              <a
+                href={item.href}
+                class={{ active: isActive(item.href, $page.url.pathname) }}
+                aria-current={isActive(item.href, $page.url.pathname) ? 'page' : undefined}
+              >
                 {item.label}
-                {#if active}
+                {#if isActive(item.href, $page.url.pathname)}
                   <span class="active-glow" aria-hidden="true"></span>
                 {/if}
               </a>
@@ -66,13 +88,15 @@
       </nav>
     </div>
 
-    <!-- Right: Mobile Menu Button + Circular Theme Toggle (Zain-style) -->
+    <!-- Right: Mobile Menu Button + Circular Theme Toggle -->
     <div class="header-right">
       <button
+        bind:this={menuBtn}
         type="button"
         class="mobile-menu-btn"
-        onclick={() => (mobileOpen = true)}
+        onclick={openMobileMenu}
         aria-expanded={mobileOpen}
+        aria-haspopup="dialog"
         aria-label="Open navigation menu"
       >
         <span>Menu</span>
@@ -107,51 +131,43 @@
   </div>
 </header>
 
-<!-- Mobile Navigation Modal (Spotlight / Zain-style) -->
-{#if mobileOpen}
-  <div
-    class="mobile-backdrop"
-    role="presentation"
-    onclick={() => (mobileOpen = false)}
-  >
-    <div
-      class="mobile-sheet"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Navigation menu"
-      tabindex="-1"
-      onclick={(e) => e.stopPropagation()}
-      onkeydown={(e) => e.stopPropagation()}
-    >
-      <div class="mobile-sheet-head">
-        <span>Navigation</span>
-        <button
-          type="button"
-          class="mobile-close"
-          onclick={() => (mobileOpen = false)}
-          aria-label="Close navigation menu"
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="18" y1="6" x2="6" y2="18" />
-            <line x1="6" y1="6" x2="18" y2="18" />
-          </svg>
-        </button>
-      </div>
-      <nav class="mobile-sheet-nav">
-        <a href="/" class:active={$page.url.pathname === '/'} onclick={() => (mobileOpen = false)}>Home</a>
-        {#each navItems as item}
-          <a
-            href={item.href}
-            class:active={isActive(item.href, $page.url.pathname)}
-            onclick={() => (mobileOpen = false)}
-          >
-            {item.label}
-          </a>
-        {/each}
-      </nav>
+<!-- Native Mobile Navigation Dialog (focus trap, Escape & focus restore built-in) -->
+<dialog
+  bind:this={mobileDialog}
+  class="mobile-dialog"
+  aria-label="Navigation menu"
+  onclose={handleDialogClose}
+  onclick={handleBackdropClick}
+>
+  <div class="mobile-sheet">
+    <div class="mobile-sheet-head">
+      <span>Navigation</span>
+      <button
+        type="button"
+        class="mobile-close"
+        onclick={closeMobileMenu}
+        aria-label="Close navigation menu"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
     </div>
+    <nav class="mobile-sheet-nav" aria-label="Mobile Navigation">
+      <a href="/" class={{ active: $page.url.pathname === '/' }} onclick={closeMobileMenu}>Home</a>
+      {#each navItems as item}
+        <a
+          href={item.href}
+          class={{ active: isActive(item.href, $page.url.pathname) }}
+          onclick={closeMobileMenu}
+        >
+          {item.label}
+        </a>
+      {/each}
+    </nav>
   </div>
-{/if}
+</dialog>
 
 <style>
   .site-header {
@@ -221,7 +237,6 @@
     border-radius: 50%;
   }
 
-  /* Floating Pill Nav */
   .pill-nav ul {
     list-style: none;
     display: flex;
@@ -269,7 +284,6 @@
     background: linear-gradient(90deg, transparent, var(--accent), transparent);
   }
 
-  /* Circular Theme Toggle */
   .theme-circle-btn,
   .mobile-menu-btn {
     height: 40px;
@@ -311,14 +325,21 @@
     font-weight: 500;
   }
 
-  /* Mobile Dialog */
-  .mobile-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 200;
-    background: rgba(10, 11, 13, 0.6);
+  /* Native Mobile Dialog */
+  .mobile-dialog {
+    margin: 28px auto auto;
+    padding: 0;
+    border: none;
+    background: transparent;
+    width: calc(100% - 32px);
+    max-width: 420px;
+    overflow: visible;
+    color: var(--text);
+  }
+
+  .mobile-dialog::backdrop {
+    background: rgba(10, 11, 13, 0.65);
     backdrop-filter: blur(6px);
-    padding: 20px;
   }
 
   .mobile-sheet {
@@ -327,8 +348,6 @@
     border-radius: 22px;
     padding: 24px;
     box-shadow: var(--shadow-lg);
-    max-width: 420px;
-    margin: 12px auto 0;
   }
 
   .mobile-sheet-head {
@@ -347,6 +366,7 @@
     border-radius: 50%;
     border: 1px solid var(--border);
     background: transparent;
+    color: var(--text);
     display: inline-flex;
     align-items: center;
     justify-content: center;

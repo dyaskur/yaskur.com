@@ -1,12 +1,38 @@
 <script lang="ts">
   import { SITE } from '$lib/data/profile';
+  import { EVENTS } from '$lib/data/events';
   import EventsBoard from '$lib/components/EventsBoard.svelte';
+  import Seo from '$lib/components/Seo.svelte';
+
+  const eventsJsonLd = EVENTS.map((ev) => ({
+    '@context': 'https://schema.org',
+    '@type': 'Event',
+    name: ev.eventName ? `${ev.eventName}: ${ev.title}` : ev.title,
+    startDate: `${ev.date}T09:00:00+07:00`,
+    eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+    location: {
+      '@type': 'Place',
+      name: ev.location
+    },
+    image: ev.poster ? `${SITE.url}${ev.poster}` : SITE.avatar,
+    description: ev.description ?? ev.summary,
+    organizer: ev.organizer
+      ? { '@type': 'Organization', name: ev.organizer }
+      : undefined,
+    performer: {
+      '@type': 'Person',
+      name: SITE.name,
+      url: SITE.url
+    }
+  }));
 </script>
 
-<svelte:head>
-  <title>Events &amp; Talks — {SITE.shortName}</title>
-  <meta name="description" content="Workshops, tech talks, meetups, and community sharing sessions by {SITE.name}." />
-</svelte:head>
+<Seo
+  title="Events & Talks — {SITE.shortName}"
+  description="Workshops, tech talks, meetups, and community sharing sessions by {SITE.name}."
+  path="/events"
+  jsonLd={eventsJsonLd}
+/>
 
 <section class="page-section">
   <div class="container">
