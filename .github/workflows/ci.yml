@@ -6,6 +6,13 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   build:
     name: Typecheck & Prerender SSG
@@ -40,3 +47,151 @@ jobs:
           name: yaskur-static-site
           path: build/
           retention-days: 7
+
+  deploy:
+    name: Deploy to Netlify
+    needs: build
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        env:
+          GIT_DEFAULT_HASH: sha256
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Download static build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: yaskur-static-site
+          path: build
+
+      - name: Deploy build directory to Netlify
+        id: netlify
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+          CI: "true"
+          NETLIFY_TELEMETRY_DISABLED: "1"
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+
+          if [[ -z "${NETLIFY_AUTH_TOKEN}" || -z "${NETLIFY_SITE_ID}" ]]; then
+            echo "::error::Missing NETLIFY_AUTH_TOKEN or NETLIFY_SITE_ID repository secret."
+            exit 1
+          fi
+
+          SHORT_SHA="${GITHUB_SHA:0:12}"
+          OUT_FILE="$(mktemp)"
+          trap 'rm -f "$OUT_FILE"' EXIT
+
+          if [[ "${EVENT_NAME}" == "push" ]]; then
+            DEPLOY_MODE="production"
+            npx --yes netlify-cli deploy \
+              --no-build \
+              --dir=build \
+              --prod \
+              --message="Deploy main (${SHORT_SHA})" \
+              --json > "${OUT_FILE}"
+          else
+            DEPLOY_MODE="preview"
+            npx --yes netlify-cli deploy \
+              --no-build \
+              --dir=build \
+              --alias="pr-${PR_NUMBER}" \
+              --message="PR #${PR_NUMBER} (${SHORT_SHA})" \
+              --json > "${OUT_FILE}"
+          fi
+
+          SHORT_SHA="${SHORT_SHA}" DEPLOY_MODE="${DEPLOY_MODE}" OUT_FILE="${OUT_FILE}" node -e '
+            const fs = require("fs");
+            const raw = fs.readFileSync(process.env.OUT_FILE, "utf8");
+            const start = raw.indexOf("{");
+            const end = raw.lastIndexOf("}");
+            if (start === -1 || end === -1 || end < start) {
+              console.error("Could not locate JSON output from netlify-cli:\n" + raw);
+              process.exit(1);
+            }
+            const data = JSON.parse(raw.slice(start, end + 1));
+            const deployUrl = data.deploy_url || data.ssl_url || data.url || "";
+            const url = data.url || data.ssl_url || deployUrl;
+            const logs = data.logs || "";
+
+            const out = process.env.GITHUB_OUTPUT;
+            fs.appendFileSync(out, `deploy_url=${deployUrl}\n`);
+            fs.appendFileSync(out, `url=${url}\n`);
+            fs.appendFileSync(out, `logs=${logs}\n`);
+            fs.appendFileSync(out, `short_sha=${process.env.SHORT_SHA}\n`);
+
+            const summary = [
+              "### Netlify Deployment",
+              "",
+              "| Field | Value |",
+              "| --- | --- |",
+              `| Mode | ${process.env.DEPLOY_MODE} |`,
+              `| Commit | \`${process.env.SHORT_SHA}\` |`,
+              `| Deploy URL | ${deployUrl} |`,
+              `| Site URL | ${url} |`,
+              `| Logs | ${logs} |`,
+              ""
+            ].join("\n");
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
+          '
+
+      - name: Post or update PR preview comment
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        env:
+          DEPLOY_URL: ${{ steps.netlify.outputs.deploy_url }}
+          LOGS_URL: ${{ steps.netlify.outputs.logs }}
+          SHORT_SHA: ${{ steps.netlify.outputs.short_sha }}
+        with:
+          script: |
+            const marker = '<!-- netlify-deploy-preview -->';
+            const body = [
+              marker,
+              '### Netlify Deploy Preview',
+              '',
+              `- **Preview URL:** ${process.env.DEPLOY_URL}`,
+              `- **Commit:** \`${process.env.SHORT_SHA}\``,
+              `- **Deploy Logs:** ${process.env.LOGS_URL}`,
+            ].join('\n');
+
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner,
+              repo,
+              issue_number,
+            });
+            const existing = comments.find(
+              (c) => c.user?.login === 'github-actions[bot]' && c.body?.includes(marker)
+            );
+
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner,
+                repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number,
+                body,
+              });
+            }
