@@ -143,16 +143,16 @@
 
     <div class="projects-stats" aria-label="Projects summary">
       <div class="stat-card">
-        <span class="stat-value">6</span>
-        <span class="stat-label">Shipped Products</span>
+        <span class="stat-value">1M+</span>
+        <span class="stat-label">Users on Google Workspace Apps</span>
       </div>
       <div class="stat-card">
         <span class="stat-value">$2,000/mo</span>
-        <span class="stat-label">Client Cost Saved ($3k to $1k)</span>
+        <span class="stat-label">Client Cost Cut ($3k to $1k)</span>
       </div>
       <div class="stat-card">
-        <span class="stat-value">4</span>
-        <span class="stat-label">Platforms (Web, Android, Meet, Chat)</span>
+        <span class="stat-value">6</span>
+        <span class="stat-label">Shipped Products across 4 Platforms</span>
       </div>
     </div>
 
@@ -183,12 +183,22 @@
                 <span class="project-platform">{project.platform}</span>
               </div>
             </div>
-            <span class={['badge', isLiveStatus(project.status) ? 'badge-upcoming' : 'badge-past']}>
-              {#if isLiveStatus(project.status)}
-                <span class="dot-live" aria-hidden="true"></span>
+            <div class="project-top-badges">
+              {#if project.highlightBadge}
+                <span class="badge badge-highlight">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z" />
+                  </svg>
+                  {project.highlightBadge}
+                </span>
               {/if}
-              {project.status}
-            </span>
+              <span class={['badge', isLiveStatus(project.status) ? 'badge-upcoming' : 'badge-past']}>
+                {#if isLiveStatus(project.status)}
+                  <span class="dot-live" aria-hidden="true"></span>
+                {/if}
+                {project.status}
+              </span>
+            </div>
           </div>
 
           <div class="project-heading">
@@ -299,6 +309,14 @@
           {@render projectIcon(selectedProject.icon)}
         </div>
         <div class="modal-badges">
+          {#if selectedProject.highlightBadge}
+            <span class="badge badge-highlight">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z" />
+              </svg>
+              {selectedProject.highlightBadge}
+            </span>
+          {/if}
           <span class="badge badge-category">{selectedProject.categoryLabel}</span>
           <span class="badge badge-role">{selectedProject.platform}</span>
           <span class={['badge', isLiveStatus(selectedProject.status) ? 'badge-upcoming' : 'badge-past']}>
@@ -499,6 +517,21 @@
     align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
+  }
+
+  .project-top-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+
+  .badge-highlight {
+    background: var(--accent);
+    color: #111214;
+    font-weight: 700;
+    box-shadow: 0 4px 14px rgba(196, 155, 102, 0.32);
   }
 
   .project-identity {
@@ -816,6 +849,10 @@
     .project-top {
       flex-direction: column;
       align-items: flex-start;
+    }
+
+    .project-top-badges {
+      justify-content: flex-start;
     }
   }
 </style>

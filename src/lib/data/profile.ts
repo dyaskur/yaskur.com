@@ -36,6 +36,7 @@ export interface ProjectItem {
   icon: 'benchmark' | 'mail' | 'book' | 'wheel' | 'poll' | 'translate';
   impact: string;
   impactDetail?: string;
+  highlightBadge?: string;
   description: string;
   story: string;
   highlights: string[];
@@ -145,6 +146,85 @@ export const SERVICES: ServiceItem[] = [
 
 export const PROJECTS: ProjectItem[] = [
   {
+    id: 'absolute-poll',
+    title: 'Absolute Poll',
+    tagline: 'Instant polls and quick surveys inside Google Chat',
+    category: 'workspace',
+    categoryLabel: 'Google Workspace',
+    platform: 'Google Chat App',
+    status: 'Marketplace',
+    icon: 'poll',
+    highlightBadge: '1M+ Users',
+    impact: '1M+ Users on Google Workspace',
+    impactDetail: 'Trusted by over 1 million users for fast team polling inside Google Chat',
+    description:
+      'Interactive poll and survey productivity bot for Google Chat that lets teams create votes, collect feedback, and reach quick decisions without leaving their workspace.',
+    story:
+      'Built for distributed teams living in Google Chat who needed fast, frictionless voting inside chat spaces instead of bouncing out to external survey links.',
+    highlights: [
+      'Used by over 1 million users on Google Workspace',
+      'Create and vote on interactive polls directly inside Google Chat rooms and threads',
+      'Streamlines team consensus, scheduling votes, and quick feedback collection',
+      'Zero context switching for distributed Google Workspace teams'
+    ],
+    tags: ['Google Chat', 'Google Workspace', 'Productivity Bot', 'Collaboration'],
+    links: [
+      { label: 'absolute-poll.yaskur.com', url: 'https://absolute-poll.yaskur.com', kind: 'primary' }
+    ],
+    featured: true
+  },
+  {
+    id: 'abang-translator',
+    title: 'Abang Translator',
+    tagline: 'Real-time multilingual translation for Google Chat',
+    category: 'workspace',
+    categoryLabel: 'Google Workspace',
+    platform: 'Google Chat App',
+    status: 'Marketplace',
+    icon: 'translate',
+    highlightBadge: '1M+ Users',
+    impact: '1M+ Users across 100+ languages',
+    impactDetail: 'Trusted by over 1 million users to bridge language barriers in Google Chat',
+    description:
+      'Multilingual chat translation assistant for Google Chat that translates messages across 100+ languages directly in conversation so global teams communicate effortlessly.',
+    story:
+      'Designed to remove language friction for international teams and clients collaborating in Google Chat, keeping conversations flowing naturally without copy-pasting into external translators.',
+    highlights: [
+      'Used by over 1 million users on Google Workspace',
+      'Translates messages across 100+ languages right inside Google Chat',
+      'Helps multicultural and remote teams collaborate without app switching',
+      'Built for fast, inclusive communication with international teammates and clients'
+    ],
+    tags: ['Google Chat', 'Google Workspace', 'Translation', 'Multilingual'],
+    links: [],
+    featured: true
+  },
+  {
+    id: 'email-marketing-system',
+    title: 'Email Marketing System',
+    tagline: 'Custom high-volume campaign platform for an eyewear company',
+    category: 'enterprise',
+    categoryLabel: 'Client Systems',
+    platform: 'Custom Web Platform',
+    status: 'Private Client',
+    icon: 'mail',
+    highlightBadge: 'Cut $2,000 Cost',
+    impact: 'Cut $2,000/mo cost (-67%)',
+    impactDetail: 'Reduced monthly spend from $3,000 down to $1,000 for an eyewear company',
+    description:
+      'Custom-built email marketing infrastructure engineered for an eyewear company to replace expensive SaaS tooling, slashing monthly email marketing costs from $3,000 down to $1,000.',
+    story:
+      'Before switching to my custom platform, the eyewear company was paying $3,000 per month for third-party email marketing software. By designing and building an in-house system tailored to their exact campaign volume and workflow, monthly costs dropped to $1,000, saving $2,000 every single month without sacrificing reliability.',
+    highlights: [
+      'Reduced monthly email marketing spend from $3,000 to $1,000, saving $2,000/month (67% reduction)',
+      'Tailored specifically for an eyewear company and its customer campaign operations',
+      'Eliminated restrictive per-subscriber SaaS pricing while keeping full infrastructure control'
+    ],
+    tags: ['Email Infrastructure', 'Cost Optimization', 'Backend Systems', 'Campaign Automation'],
+    links: [],
+    featured: true
+  },
+  {
     id: 'aicsbench',
     title: 'AICSbench',
     tagline: 'Open benchmark measuring AI coding agent productivity',
@@ -170,30 +250,6 @@ export const PROJECTS: ProjectItem[] = [
       { label: 'aicsbench.com', url: 'https://aicsbench.com', kind: 'primary' },
       { label: 'GitHub', url: 'https://github.com/AICSbench/aicsbench', kind: 'github' }
     ],
-    featured: true
-  },
-  {
-    id: 'email-marketing-system',
-    title: 'Email Marketing System',
-    tagline: 'Custom high-volume campaign platform for an eyewear company',
-    category: 'enterprise',
-    categoryLabel: 'Client Systems',
-    platform: 'Custom Web Platform',
-    status: 'Private Client',
-    icon: 'mail',
-    impact: 'Saved $2,000/mo (-67% cost)',
-    impactDetail: 'Cut monthly spend from $3,000 down to $1,000',
-    description:
-      'Custom-built email marketing infrastructure engineered for an eyewear company to replace expensive SaaS tooling, slashing monthly email marketing costs from $3,000 down to $1,000.',
-    story:
-      'Before switching to my custom platform, the eyewear company was paying $3,000 per month for third-party email marketing software. By designing and building an in-house system tailored to their exact campaign volume and workflow, monthly costs dropped to $1,000, saving $2,000 every single month without sacrificing reliability.',
-    highlights: [
-      'Reduced monthly email marketing spend from $3,000 to $1,000, saving $2,000/month (67% reduction)',
-      'Tailored specifically for an eyewear company and its customer campaign operations',
-      'Eliminated restrictive per-subscriber SaaS pricing while keeping full infrastructure control'
-    ],
-    tags: ['Email Infrastructure', 'Cost Optimization', 'Backend Systems', 'Campaign Automation'],
-    links: [],
     featured: true
   },
   {
@@ -255,54 +311,6 @@ export const PROJECTS: ProjectItem[] = [
         kind: 'store'
       }
     ]
-  },
-  {
-    id: 'absolute-poll',
-    title: 'Absolute Poll',
-    tagline: 'Instant polls and quick surveys inside Google Chat',
-    category: 'workspace',
-    categoryLabel: 'Google Workspace',
-    platform: 'Google Chat App',
-    status: 'Marketplace',
-    icon: 'poll',
-    impact: 'Native Google Chat polling bot',
-    impactDetail: 'Faster team decisions directly inside chat spaces',
-    description:
-      'Interactive poll and survey productivity bot for Google Chat that lets teams create votes, collect feedback, and reach quick decisions without leaving their workspace.',
-    story:
-      'Built for distributed teams living in Google Chat who needed fast, frictionless voting inside chat spaces instead of bouncing out to external survey links.',
-    highlights: [
-      'Create and vote on interactive polls directly inside Google Chat rooms and threads',
-      'Streamlines team consensus, scheduling votes, and quick feedback collection',
-      'Zero context switching for distributed Google Workspace teams'
-    ],
-    tags: ['Google Chat', 'Google Workspace', 'Productivity Bot', 'Collaboration'],
-    links: [
-      { label: 'absolute-poll.yaskur.com', url: 'https://absolute-poll.yaskur.com', kind: 'primary' }
-    ]
-  },
-  {
-    id: 'abang-translator',
-    title: 'Abang Translator',
-    tagline: 'Real-time multilingual translation for Google Chat',
-    category: 'workspace',
-    categoryLabel: 'Google Workspace',
-    platform: 'Google Chat App',
-    status: 'Marketplace',
-    icon: 'translate',
-    impact: 'Instant translation across 100+ languages',
-    impactDetail: 'Bridges language barriers inside Google Chat',
-    description:
-      'Multilingual chat translation assistant for Google Chat that translates messages across 100+ languages directly in conversation so global teams communicate effortlessly.',
-    story:
-      'Designed to remove language friction for international teams and clients collaborating in Google Chat, keeping conversations flowing naturally without copy-pasting into external translators.',
-    highlights: [
-      'Translates messages across 100+ languages right inside Google Chat',
-      'Helps multicultural and remote teams collaborate without app switching',
-      'Built for fast, inclusive communication with international teammates and clients'
-    ],
-    tags: ['Google Chat', 'Google Workspace', 'Translation', 'Multilingual'],
-    links: []
   }
 ];
 
