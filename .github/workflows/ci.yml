@@ -56,6 +56,11 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
+    outputs:
+      deploy_url: ${{ steps.netlify.outputs.deploy_url }}
+      url: ${{ steps.netlify.outputs.url }}
+      logs: ${{ steps.netlify.outputs.logs }}
+      short_sha: ${{ steps.netlify.outputs.short_sha }}
 
     steps:
       - name: Checkout repository
@@ -150,8 +155,9 @@ jobs:
             fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
           '
 
-      - name: Post or update PR preview comment
+      - name: Post or update initial PR preview comment
         if: github.event_name == 'pull_request'
+        continue-on-error: true
         uses: actions/github-script@v7
         env:
           DEPLOY_URL: ${{ steps.netlify.outputs.deploy_url }}
@@ -159,14 +165,15 @@ jobs:
           SHORT_SHA: ${{ steps.netlify.outputs.short_sha }}
         with:
           script: |
-            const marker = '<!-- netlify-deploy-preview -->';
+            const marker = '<!-- pr-preview-comment -->';
             const body = [
               marker,
-              '### Netlify Deploy Preview',
+              '### Preview & page smoke tests',
+              `**Preview:** ${process.env.DEPLOY_URL}`,
               '',
-              `- **Preview URL:** ${process.env.DEPLOY_URL}`,
-              `- **Commit:** \`${process.env.SHORT_SHA}\``,
-              `- **Deploy Logs:** ${process.env.LOGS_URL}`,
+              'Smoke tests and screenshots are running...',
+              '',
+              `<sub>Commit ${process.env.SHORT_SHA.slice(0, 7)} · [deploy logs](${process.env.LOGS_URL})</sub>`
             ].join('\n');
 
             const { owner, repo } = context.repo;
@@ -174,7 +181,7 @@ jobs:
             const comments = await github.paginate(github.rest.issues.listComments, {
               owner,
               repo,
-              issue_number,
+              issue_number
             });
             const existing = comments.find(
               (c) => c.user?.login === 'github-actions[bot]' && c.body?.includes(marker)
@@ -185,13 +192,532 @@ jobs:
                 owner,
                 repo,
                 comment_id: existing.id,
-                body,
+                body
               });
             } else {
               await github.rest.issues.createComment({
                 owner,
                 repo,
                 issue_number,
-                body,
+                body
               });
             }
+
+  preview_screenshots:
+    name: Preview Screenshots & Diff
+    needs: deploy
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: read
+      pull-requests: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository with history
+        uses: actions/checkout@v4
+        env:
+          GIT_DEFAULT_HASH: sha256
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          fetch-depth: 0
+
+      - name: Fetch base branch
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          set -euo pipefail
+          git fetch origin "${BASE_REF}"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Compute changed pages from diff
+        id: pages
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          set -euo pipefail
+          DIFF_FILES="$(git diff --name-only "origin/${BASE_REF}...HEAD")"
+          echo "Changed files:"
+          echo "${DIFF_FILES}"
+
+          DIFF_FILES="${DIFF_FILES}" node --input-type=module -e '
+            import fs from "node:fs";
+            import { resolvePagesFromDiff } from "./tests/e2e/routes.js";
+
+            const files = (process.env.DIFF_FILES || "").split(/\r?\n/).filter(Boolean);
+            const result = resolvePagesFromDiff(files);
+            const out = process.env.GITHUB_OUTPUT;
+            fs.appendFileSync(out, `list=${JSON.stringify(result.list)}\n`);
+            fs.appendFileSync(out, `changed=${JSON.stringify(result.changed)}\n`);
+            fs.appendFileSync(out, `reason=${result.reason}\n`);
+            console.log("Resolved pages:", JSON.stringify(result));
+          '
+
+      - name: Wait for preview endpoint
+        env:
+          PREVIEW_URL: ${{ needs.deploy.outputs.deploy_url }}
+        run: |
+          set -euo pipefail
+          for attempt in {1..24}; do
+            if curl --fail --silent --show-error --max-time 20 "${PREVIEW_URL}/" >/dev/null; then
+              echo "Preview is ready: ${PREVIEW_URL}"
+              exit 0
+            fi
+            echo "Preview not ready yet (attempt ${attempt}/24); retrying in 5s."
+            sleep 5
+          done
+          echo "Preview did not become ready: ${PREVIEW_URL}"
+          exit 1
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run smoke tests and capture screenshots
+        id: smoke
+        continue-on-error: true
+        env:
+          BASE_URL: ${{ needs.deploy.outputs.deploy_url }}
+          TEST_PAGES: ${{ steps.pages.outputs.list }}
+          SHOT_DIR: shots
+        run: npx playwright test --workers=1
+
+      - name: Compare screenshots against baseline
+        id: compare
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+          PAGES_REASON: ${{ steps.pages.outputs.reason }}
+        run: |
+          set -euo pipefail
+          LABELS="$(gh pr view "${PR_NUMBER}" --repo "${REPO}" --json labels)"
+          REF="$(LABELS="${LABELS}" node -e '
+            const data = JSON.parse(process.env.LABELS || "{}");
+            const found = (data.labels || []).find((l) => typeof l.name === "string" && l.name.startsWith("baseline:"));
+            const candidate = found ? found.name.slice("baseline:".length) : "main";
+            if (/^[A-Za-z0-9-]+$/.test(candidate)) {
+              process.stdout.write(candidate);
+            } else {
+              process.stdout.write("main");
+            }
+          ')"
+          if [[ "${REF}" == "main" ]]; then
+            BASELINE_URL="https://dyaskur-com-shots.netlify.app"
+          else
+            BASELINE_URL="https://${REF}--dyaskur-com-shots.netlify.app"
+          fi
+          echo "Baseline URL: ${BASELINE_URL}"
+          echo "ref=${REF}" >> "${GITHUB_OUTPUT}"
+          echo "url=${BASELINE_URL}" >> "${GITHUB_OUTPUT}"
+          node scripts/compare-shots.js shots "${BASELINE_URL}" "${PAGES_REASON}"
+
+      - name: Build screenshot gallery
+        if: always()
+        run: node scripts/build-shot-gallery.js shots
+
+      - name: Deploy screenshot gallery to Netlify
+        id: publish_shots
+        if: always()
+        continue-on-error: true
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SHOTS_SITE_ID }}
+          CI: "true"
+          NETLIFY_TELEMETRY_DISABLED: "1"
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          SHORT_SHA: ${{ needs.deploy.outputs.short_sha }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${NETLIFY_AUTH_TOKEN}" || -z "${NETLIFY_SITE_ID}" ]]; then
+            echo "::warning::Missing NETLIFY_AUTH_TOKEN or NETLIFY_SHOTS_SITE_ID; skipping screenshot publish."
+            exit 0
+          fi
+
+          OUT_FILE="$(mktemp)"
+          trap 'rm -f "$OUT_FILE"' EXIT
+
+          npx --yes netlify-cli deploy \
+            --no-build \
+            --dir=shots \
+            --alias="pr-${PR_NUMBER}" \
+            --message="PR #${PR_NUMBER} screenshots (${SHORT_SHA})" \
+            --json > "${OUT_FILE}"
+
+          OUT_FILE="${OUT_FILE}" node -e '
+            const fs = require("fs");
+            const raw = fs.readFileSync(process.env.OUT_FILE, "utf8");
+            const start = raw.indexOf("{");
+            const end = raw.lastIndexOf("}");
+            if (start === -1 || end === -1 || end < start) {
+              console.error("Could not parse netlify-cli JSON:\n" + raw);
+              process.exit(1);
+            }
+            const data = JSON.parse(raw.slice(start, end + 1));
+            const shotUrl = data.deploy_url || data.ssl_url || data.url || "";
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `shot_url=${shotUrl}\n`);
+            console.log("Published screenshot gallery:", shotUrl);
+          '
+
+      - name: Update sticky PR preview comment
+        if: always()
+        uses: actions/github-script@v7
+        env:
+          PREVIEW_URL: ${{ needs.deploy.outputs.deploy_url }}
+          SHOT_URL: ${{ steps.publish_shots.outputs.shot_url }}
+          SMOKE_OUTCOME: ${{ steps.smoke.outcome }}
+          CHANGED_PAGES: ${{ steps.pages.outputs.changed }}
+          PAGES_REASON: ${{ steps.pages.outputs.reason }}
+          BASELINE_REF: ${{ steps.compare.outputs.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          LOGS_URL: ${{ needs.deploy.outputs.logs }}
+        with:
+          script: |
+            const fs = require('fs');
+            const path = require('path');
+            const marker = '<!-- pr-preview-comment -->';
+            const { owner, repo } = context.repo;
+            const pr = context.issue.number;
+            const previewUrl = (process.env.PREVIEW_URL || '').replace(/\/$/, '');
+            const shotUrl = (process.env.SHOT_URL || '').replace(/\/$/, '');
+            const baselineRef = process.env.BASELINE_REF || 'main';
+
+            const results = {};
+            const walk = (suite) => {
+              for (const s of suite.suites ?? []) walk(s);
+              for (const spec of suite.specs ?? []) {
+                for (const t of spec.tests ?? []) {
+                  const last = t.results?.[t.results.length - 1];
+                  const errors = (last?.errors ?? []).map((e) =>
+                    (e.message ?? '').replace(/\u001b\[[0-9;]*m/g, '')
+                  );
+                  results[`${spec.title}|${t.projectName}`] = {
+                    ok: ['expected', 'flaky', 'skipped'].includes(t.status),
+                    errors
+                  };
+                }
+              }
+            };
+            try {
+              const data = JSON.parse(fs.readFileSync('playwright-results.json', 'utf8'));
+              for (const s of data.suites ?? []) walk(s);
+            } catch (e) {
+              core.warning(`Could not parse playwright-results.json: ${e}`);
+            }
+
+            let metas = [];
+            try {
+              metas = fs
+                .readdirSync('shots/meta')
+                .filter((f) => f.endsWith('.json'))
+                .map((f) => JSON.parse(fs.readFileSync(path.join('shots/meta', f), 'utf8')));
+            } catch (e) {
+              core.warning(`No screenshot metadata found: ${e}`);
+            }
+
+            let compare = { shots: {} };
+            try {
+              compare = JSON.parse(fs.readFileSync('shots/compare.json', 'utf8'));
+            } catch {}
+
+            let changedRoutes = [];
+            try {
+              changedRoutes = JSON.parse(process.env.CHANGED_PAGES || '[]');
+            } catch {}
+            const routeChanged = new Set(changedRoutes);
+            const CHANGED = new Set(['changed', 'resized', 'added', 'removed']);
+            const verdict = (file) => compare.shots?.[file]?.status;
+            const img = (m, width) =>
+              shotUrl ? `<img src="${shotUrl}/${m.file}" width="${width}">` : '_no screenshot_';
+
+            const groups = new Map();
+            for (const m of metas) {
+              if (!groups.has(m.group)) {
+                groups.set(m.group, { title: m.groupTitle, order: m.groupOrder, shots: new Map() });
+              }
+              const g = groups.get(m.group);
+              if (!g.shots.has(m.name)) {
+                g.shots.set(m.name, { label: m.label, order: m.order, route: m.route, byViewport: new Map() });
+              }
+              g.shots.get(m.name).byViewport.set(m.viewport, m);
+            }
+
+            const vpOrder = ['mobile', 'desktop', 'tablet', 'desktop-dark'];
+            const viewports = [...new Set(metas.map((m) => m.viewport))].sort((a, b) => {
+              const ia = vpOrder.indexOf(a);
+              const ib = vpOrder.indexOf(b);
+              if (ia !== -1 && ib !== -1) return ia - ib;
+              return a.localeCompare(b);
+            });
+            const inlineVps = viewports.filter((v) => metas.find((m) => m.viewport === v)?.inline);
+            const otherVps = viewports.filter((v) => !inlineVps.includes(v));
+            const sizeOf = (v) => metas.find((m) => m.viewport === v)?.size ?? '';
+            const width = (v) => (v === 'mobile' ? 220 : 420);
+
+            const failures = [];
+            for (const [key, r] of Object.entries(results)) {
+              if (r.ok) continue;
+              const [title, project] = key.split('|');
+              const detail = r.errors.join('\n').slice(0, 1500) || 'unknown failure';
+              failures.push(`**\`${title}\` (${project})**\n\`\`\`\n${detail}\n\`\`\``);
+            }
+
+            const table = (shots, vps) => {
+              if (!vps.length) return [];
+              return [
+                `| Layar | ${vps.map((v) => `${v} (${sizeOf(v)})`).join(' | ')} |`,
+                `| --- | ${vps.map(() => '---').join(' | ')} |`,
+                ...shots.map(([, s]) => {
+                  const moved = [...s.byViewport.values()].some((m) => CHANGED.has(verdict(m.file)));
+                  const badge = `${moved ? '🔍 ' : ''}${routeChanged.has(s.route) ? '✏️ ' : ''}`;
+                  return `| ${badge}${s.label} | ${vps
+                    .map((v) => {
+                      const m = s.byViewport.get(v);
+                      return m ? img(m, width(v)) : '_no screenshot_';
+                    })
+                    .join(' | ')} |`;
+                }),
+                ''
+              ];
+            };
+
+            const movedRows = [];
+            for (const m of metas) {
+              const st = verdict(m.file);
+              if (!CHANGED.has(st)) continue;
+              const c = compare.shots[m.file] ?? {};
+              const w = width(m.viewport);
+              const base =
+                c.baselineFile && shotUrl
+                  ? `${shotUrl}/${c.baselineFile}`
+                  : compare.baselineUrl
+                    ? `${compare.baselineUrl}/${m.file}`
+                    : null;
+              const cells =
+                st === 'added'
+                  ? ['_baru_', img(m, w), '-']
+                  : st === 'removed'
+                    ? [base ? `<img src="${base}" width="${w}">` : '-', '_dihapus_', '-']
+                    : st === 'resized'
+                      ? [
+                          base ? `<img src="${base}" width="${w}">` : '-',
+                          img(m, w),
+                          `ukuran ${c.baseWidth}x${c.baseHeight} -> ${c.width}x${c.height}`
+                        ]
+                      : [
+                          base ? `<img src="${base}" width="${w}">` : '-',
+                          img(m, w),
+                          shotUrl ? `<img src="${shotUrl}/diff/${m.file}" width="${w}">` : '-'
+                        ];
+              const pct = c.ratio != null ? ` · ${(c.ratio * 100).toFixed(2)}%` : '';
+              movedRows.push(`| ${m.label} <sub>${m.viewport}${pct}</sub> | ${cells.join(' | ')} |`);
+            }
+
+            const cmp = compare.summary;
+            const failedCount = cmp?.failed ?? 0;
+            const movedSection = compare.baselineMissing
+              ? [
+                  `> ℹ️ Belum ada baseline di \`${baselineRef}\`. Perbandingan visual aktif setelah PR ini di-merge ke \`main\`.`,
+                  ''
+                ]
+              : !cmp
+                ? []
+                : movedRows.length
+                  ? [
+                      '<details open>',
+                      `<summary>🔍 <b>Berubah dari <code>${baselineRef}</code></b> (${movedRows.length})</summary>`,
+                      '',
+                      '| Layar | Sebelum | Sesudah | Diff |',
+                      '| --- | --- | --- | --- |',
+                      ...movedRows,
+                      '',
+                      ...(failedCount > 0
+                        ? [`> ⚠️ ${failedCount} perbandingan gagal (baseline tidak dapat dimuat).`, '']
+                        : []),
+                      '</details>',
+                      ''
+                    ]
+                  : failedCount > 0
+                    ? [
+                        `> ⚠️ <b>Perbandingan visual tidak lengkap</b> (${failedCount}/${cmp.total} gagal dibandingkan terhadap \`${baselineRef}\`).`,
+                        ''
+                      ]
+                    : [
+                        `✅ <b>Tidak ada perubahan visual</b> dari \`${baselineRef}\` (${cmp.same}/${cmp.total} identik).`,
+                        ''
+                      ];
+
+            const sections = [...groups.entries()]
+              .sort((a, b) => a[1].order - b[1].order)
+              .map(([, g]) => {
+                const shots = [...g.shots.entries()].sort((a, b) => a[1].order - b[1].order);
+                const titles = new Set();
+                for (const [, s] of shots) {
+                  for (const m of s.byViewport.values()) titles.add(m.title);
+                }
+                const bad = [...titles].some((t) =>
+                  viewports.some((v) => results[`${t}|${v}`] && !results[`${t}|${v}`].ok)
+                );
+                return [
+                  `<details${bad || compare.baselineMissing ? ' open' : ''}>`,
+                  `<summary>${bad ? '⚠️' : '✅'} <b>${g.title}</b> (${shots.length})</summary>`,
+                  '',
+                  ...table(shots, inlineVps),
+                  ...(otherVps.length
+                    ? [
+                        '<details><summary>Viewport lain</summary>',
+                        '',
+                        ...table(shots, otherVps),
+                        '</details>',
+                        ''
+                      ]
+                    : []),
+                  '</details>',
+                  ''
+                ].join('\n');
+              });
+
+            const touchedLinks = changedRoutes.map((r) => `[\`${r}\`](${previewUrl}${r})`).join(', ');
+            const pagesLine =
+              process.env.PAGES_REASON === 'touched'
+                ? `✏️ ${changedRoutes.length} rute disentuh PR ini: ${touchedLinks}`
+                : '🧹 sweep semua halaman (perubahan kode bersama / docs)';
+
+            const body = [
+              marker,
+              '### 🚀 Preview & page smoke tests',
+              `**Preview:** ${previewUrl}`,
+              '',
+              `**Smoke tests:** ${
+                process.env.SMOKE_OUTCOME === 'success'
+                  ? '✅ all passed'
+                  : '⚠️ failures (details below)'
+              } (${metas.length} screenshot(s) across ${viewports.length} viewport(s))`,
+              ...(shotUrl
+                ? ['', `**📸 [Lihat semua screenshot](${shotUrl}/)** - full-page, semua viewport, ukuran asli.`]
+                : ['', '> ⚠️ Screenshot upload failed; images unavailable.']),
+              '',
+              `**Halaman:** ${pagesLine}`,
+              '',
+              ...movedSection,
+              ...sections,
+              ...(cmp
+                ? [
+                    `<sub>🔍 = piksel berubah vs \`${baselineRef}\` · ✏️ = rute yang disentuh PR ini</sub>`,
+                    ''
+                  ]
+                : []),
+              ...(failures.length
+                ? ['<details open><summary>⚠️ Failure details</summary>', '', ...failures, '', '</details>', '']
+                : []),
+              `<sub>Commit ${(process.env.HEAD_SHA || '').slice(0, 7)} · [workflow run](${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}) · [deploy logs](${process.env.LOGS_URL})</sub>`
+            ].join('\n');
+
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner,
+              repo,
+              issue_number: pr
+            });
+            const existing = comments.find(
+              (c) => c.user?.login === 'github-actions[bot]' && c.body?.includes(marker)
+            );
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner,
+                repo,
+                comment_id: existing.id,
+                body
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: pr,
+                body
+              });
+            }
+
+      - name: Fail job on smoke-test failures
+        if: steps.smoke.outcome == 'failure'
+        run: exit 1
+
+  baseline_screenshots:
+    name: Screenshot Baseline (main)
+    needs: deploy
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        env:
+          GIT_DEFAULT_HASH: sha256
+        with:
+          ref: main
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Wait for production endpoint
+        run: |
+          set -euo pipefail
+          for attempt in {1..24}; do
+            if curl --fail --silent --show-error --max-time 20 "https://yaskur.com/" >/dev/null; then
+              echo "Production is ready: https://yaskur.com"
+              exit 0
+            fi
+            echo "Production not ready yet (attempt ${attempt}/24); retrying in 5s."
+            sleep 5
+          done
+          echo "Production did not become ready: https://yaskur.com"
+          exit 1
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Capture baseline screenshots
+        env:
+          BASE_URL: https://yaskur.com
+          SHOT_DIR: shots
+        run: npx playwright test --workers=1
+
+      - name: Build baseline gallery
+        run: node scripts/build-shot-gallery.js shots
+
+      - name: Publish baseline to Netlify
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SHOTS_SITE_ID }}
+          CI: "true"
+          NETLIFY_TELEMETRY_DISABLED: "1"
+          SHORT_SHA: ${{ needs.deploy.outputs.short_sha }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${NETLIFY_AUTH_TOKEN}" || -z "${NETLIFY_SITE_ID}" ]]; then
+            echo "::warning::Missing NETLIFY_AUTH_TOKEN or NETLIFY_SHOTS_SITE_ID; skipping baseline publish."
+            exit 0
+          fi
+
+          npx --yes netlify-cli deploy \
+            --no-build \
+            --dir=shots \
+            --prod \
+            --message="Baseline main (${SHORT_SHA})"
