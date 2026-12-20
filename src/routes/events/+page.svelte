@@ -49,7 +49,7 @@
     <div class="events-cta-bar">
       <div>
         <h2>Want to invite me as a Speaker or Mentor?</h2>
-        <p>Open for tech meetups, workshops, or community sessions worldwide, online, or even on another planet.</p>
+        <p>Open to tech meetups, workshops, and community sessions, online or in person, anywhere in the world (or even on another planet).</p>
       </div>
       <a href="/contact" class="btn btn-primary">Invite Me</a>
     </div>
