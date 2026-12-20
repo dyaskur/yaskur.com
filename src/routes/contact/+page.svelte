@@ -1,0 +1,216 @@
+<script lang="ts">
+  import { SITE } from '$lib/data/profile';
+  import SocialLinks from '$lib/components/SocialLinks.svelte';
+
+  let name = $state('');
+  let email = $state('');
+  let subject = $state('');
+  let message = $state('');
+  let statusText = $state('');
+  let isError = $state(false);
+
+  async function handleSubmit(e: SubmitEvent) {
+    e.preventDefault();
+    if (!name.trim() || !email.trim() || !message.trim()) {
+      isError = true;
+      statusText = 'Please fill in Name, Email, and Message.';
+      return;
+    }
+
+    isError = false;
+    statusText = 'Opening email client...';
+
+    const mailSubject = encodeURIComponent(subject.trim() || `Hello from ${name.trim()}`);
+    const mailBody = encodeURIComponent(`From: ${name.trim()} (${email.trim()})\n\n${message.trim()}`);
+    window.location.href = `mailto:${SITE.email}?subject=${mailSubject}&body=${mailBody}`;
+    statusText = `Your message is ready to send to ${SITE.email}.`;
+  }
+</script>
+
+<svelte:head>
+  <title>Contact — {SITE.shortName}</title>
+  <meta name="description" content="Get in touch with {SITE.name} for web engineering, DevOps consultation, or speaking invitations." />
+</svelte:head>
+
+<section class="page-section">
+  <div class="container">
+    <div class="page-header">
+      <span class="section-eyebrow">Let's Collaborate</span>
+      <h1 class="page-title">Get In Touch</h1>
+      <p class="page-lead">
+        Have a project, server architecture challenge, or community event invitation? Send a message or reach out directly.
+      </p>
+    </div>
+
+    <div class="contact-layout">
+      <div class="contact-info-col">
+        <div class="contact-card">
+          <span class="contact-label">Email</span>
+          <a href="mailto:{SITE.email}">{SITE.email}</a>
+        </div>
+
+        <div class="contact-card">
+          <span class="contact-label">Phone</span>
+          <a href={SITE.phoneHref}>{SITE.phone}</a>
+        </div>
+
+        <div class="contact-card">
+          <span class="contact-label">Location</span>
+          <p>{SITE.address}</p>
+        </div>
+
+        <div class="social-block">
+          <span class="contact-label">Elsewhere</span>
+          <SocialLinks />
+        </div>
+      </div>
+
+      <form class="contact-form" onsubmit={handleSubmit} novalidate>
+        <div class="form-row">
+          <div class="form-field">
+            <label for="formName">Name *</label>
+            <input id="formName" type="text" bind:value={name} placeholder="Your name" required />
+          </div>
+          <div class="form-field">
+            <label for="formEmail">Email *</label>
+            <input id="formEmail" type="email" bind:value={email} placeholder="you@example.com" required />
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="formSubject">Subject</label>
+          <input id="formSubject" type="text" bind:value={subject} placeholder="Project inquiry, event invitation, or consultation" />
+        </div>
+
+        <div class="form-field">
+          <label for="formMessage">Message *</label>
+          <textarea id="formMessage" rows="5" bind:value={message} placeholder="Tell me about your project or event..." required></textarea>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary btn-lg">Send Message</button>
+          {#if statusText}
+            <span class="form-status" class:error={isError} role="status">{statusText}</span>
+          {/if}
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<style>
+  .contact-layout {
+    display: grid;
+    grid-template-columns: 0.85fr 1.35fr;
+    gap: 32px;
+    align-items: start;
+  }
+
+  .contact-info-col {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .contact-card,
+  .social-block {
+    padding: 20px 22px;
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+
+  .contact-label {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+
+  .contact-card a,
+  .contact-card p {
+    font-size: 15.5px;
+    font-weight: 500;
+  }
+
+  .contact-card a:hover {
+    color: var(--accent);
+  }
+
+  .contact-form {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 30px;
+  }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .form-field {
+    margin-bottom: 18px;
+  }
+
+  .form-field label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 7px;
+  }
+
+  .form-field input,
+  .form-field textarea {
+    width: 100%;
+    padding: 12px 15px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg-alt);
+    color: var(--text);
+    font-size: 14.5px;
+    outline: none;
+    transition: border-color var(--transition);
+  }
+
+  .form-field input:focus,
+  .form-field textarea:focus {
+    border-color: var(--accent);
+  }
+
+  .form-field textarea {
+    resize: vertical;
+  }
+
+  .form-actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .form-status {
+    font-size: 13.5px;
+    color: #059669;
+  }
+
+  :global([data-theme='dark']) .form-status {
+    color: #34d399;
+  }
+
+  .form-status.error {
+    color: #ef4444;
+  }
+
+  @media (max-width: 900px) {
+    .contact-layout,
+    .form-row {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
