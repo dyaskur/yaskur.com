@@ -89,11 +89,11 @@ export function formatBytes(bytes) {
 /** @param {string} str */
 function decodeHtmlEntities(str) {
   return str
-    .replace(/&amp;/gi, '&')
     .replace(/&#39;|&apos;/gi, "'")
     .replace(/&quot;/gi, '"')
     .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>');
+    .replace(/&gt;/gi, '>')
+    .replace(/&amp;/gi, '&');
 }
 
 /** @param {string} route */
@@ -124,7 +124,7 @@ function isInsideRoot(rootReal, absPath) {
  * @returns {{ ignored: true } | { found: false, url: string } | { found: true, relPath: string, absPath: string }}
  */
 function resolveLocalAsset(rawUrl, fromRelPath, buildRootReal) {
-  let cleaned = decodeHtmlEntities(String(rawUrl ?? '').trim());
+  let cleaned = String(rawUrl ?? '').trim();
   if (
     (cleaned.startsWith('"') && cleaned.endsWith('"')) ||
     (cleaned.startsWith("'") && cleaned.endsWith("'"))
@@ -204,7 +204,8 @@ function parseAttributes(attrText) {
 }
 
 /**
- * Parse candidate URLs from an HTML srcset attribute (handling data: URIs with commas).
+ * Parse candidate URLs from an HTML srcset attribute following the HTML parsing
+ * algorithm so embedded commas inside URLs (including data: URIs) are preserved.
  * @param {string} srcset
  * @returns {string[]}
  */
@@ -219,16 +220,29 @@ function parseSrcset(srcset) {
     if (i >= len) break;
 
     const start = i;
-    const isData = srcset.slice(i, i + 5).toLowerCase() === 'data:';
-    while (i < len && !/\s/.test(srcset[i]) && (isData || srcset[i] !== ',')) {
-      i++;
-    }
-    const url = srcset.slice(start, i);
-    if (url) urls.push(url);
+    while (i < len && !/\s/.test(srcset[i])) i++;
+    const token = srcset.slice(start, i);
 
-    // Skip optional descriptor until next comma.
-    while (i < len && srcset[i] !== ',') i++;
-    if (i < len && srcset[i] === ',') i++;
+    if (token.endsWith(',')) {
+      const url = token.replace(/,+$/, '');
+      if (url) urls.push(url);
+      continue;
+    }
+
+    if (token) urls.push(token);
+
+    // Skip optional descriptor until next comma at parenthesis depth 0.
+    let parenDepth = 0;
+    while (i < len) {
+      const ch = srcset[i++];
+      if (ch === '(') {
+        parenDepth++;
+      } else if (ch === ')' && parenDepth > 0) {
+        parenDepth--;
+      } else if (ch === ',' && parenDepth === 0) {
+        break;
+      }
+    }
   }
 
   return urls;

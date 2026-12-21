@@ -11,6 +11,22 @@ import { fileURLToPath } from 'node:url';
 
 const CATEGORIES = /** @type {const} */ (['total', 'html', 'js', 'css', 'assets']);
 const WARN_INCREASE_BYTES = 25 * 1024;
+// Ignore tiny build-time version hash / gzip entropy jitter across unchanged builds.
+const TRANSFER_NOISE_BYTES = 32;
+const RAW_NOISE_BYTES = 8;
+
+/**
+ * Determine whether a category bucket delta exceeds the noise floor.
+ * @param {{ transfer: { delta: number }, raw: { delta: number } }} bucket
+ * @param {number} [transferNoise]
+ * @param {number} [rawNoise]
+ */
+function isBucketSignificant(bucket, transferNoise = TRANSFER_NOISE_BYTES, rawNoise = RAW_NOISE_BYTES) {
+  return (
+    Math.abs(bucket.transfer.delta) > transferNoise ||
+    Math.abs(bucket.raw.delta) > rawNoise
+  );
+}
 
 /** @param {number} bytes */
 export function formatBytes(bytes) {
@@ -179,9 +195,7 @@ export function comparePageSizes(headReport, baseReport, options = {}) {
       status = 'removed';
       removedRoutes++;
     } else {
-      const anyChanged = CATEGORIES.some(
-        (cat) => buckets[cat].transfer.delta !== 0 || buckets[cat].raw.delta !== 0
-      );
+      const anyChanged = CATEGORIES.some((cat) => isBucketSignificant(buckets[cat]));
       if (anyChanged) {
         status = 'changed';
         changedRoutes++;
@@ -192,10 +206,20 @@ export function comparePageSizes(headReport, baseReport, options = {}) {
     }
 
     const totalDelta = buckets.total.transfer.delta;
-    if (!baselineMissing && totalDelta > 0 && (!maxIncrease || totalDelta > maxIncrease.delta)) {
+    if (
+      !baselineMissing &&
+      status !== 'unchanged' &&
+      totalDelta > 0 &&
+      (!maxIncrease || totalDelta > maxIncrease.delta)
+    ) {
       maxIncrease = { route, delta: totalDelta, pct: buckets.total.transfer.pct };
     }
-    if (!baselineMissing && totalDelta < 0 && (!maxDecrease || totalDelta < maxDecrease.delta)) {
+    if (
+      !baselineMissing &&
+      status !== 'unchanged' &&
+      totalDelta < 0 &&
+      (!maxDecrease || totalDelta < maxDecrease.delta)
+    ) {
       maxDecrease = { route, delta: totalDelta, pct: buckets.total.transfer.pct };
     }
 
@@ -214,15 +238,17 @@ export function comparePageSizes(headReport, baseReport, options = {}) {
     site[cat] = diffBucket(headReport.site?.[cat], hasBase ? baseReport.site?.[cat] : null);
   }
 
+  const siteTransferNoise = Math.max(64, routeNames.length * 16);
+  const siteRawNoise = Math.max(16, routeNames.length * 2 + 8);
+  const siteChanged =
+    hasBase &&
+    CATEGORIES.some((cat) => isBucketSignificant(site[cat], siteTransferNoise, siteRawNoise));
+
   const siteTransferDelta = hasBase ? site.total.transfer.delta : 0;
   const siteRawDelta = hasBase ? site.total.raw.delta : 0;
   const hasChanges =
     !baselineMissing &&
-    (changedRoutes > 0 ||
-      addedRoutes > 0 ||
-      removedRoutes > 0 ||
-      siteTransferDelta !== 0 ||
-      siteRawDelta !== 0);
+    (changedRoutes > 0 || addedRoutes > 0 || removedRoutes > 0 || siteChanged);
 
   return {
     schemaVersion: 1,
@@ -232,6 +258,12 @@ export function comparePageSizes(headReport, baseReport, options = {}) {
     headSha,
     baselineMissing,
     baselineError,
+    noiseFloor: {
+      transferBytes: TRANSFER_NOISE_BYTES,
+      rawBytes: RAW_NOISE_BYTES,
+      siteTransferBytes: siteTransferNoise,
+      siteRawBytes: siteRawNoise
+    },
     routes,
     site,
     summary: {
@@ -252,14 +284,27 @@ export function comparePageSizes(headReport, baseReport, options = {}) {
 /**
  * Format a category cell in the comparison table.
  * @param {string} status
- * @param {{ transfer: { head: number, base: number, delta: number } }} bucket
+ * @param {{ transfer: { head: number, base: number, delta: number }, raw: { delta: number } }} bucket
+ * @param {number} [transferNoise]
+ * @param {number} [rawNoise]
  */
-function formatCategoryDiffCell(status, bucket) {
+function formatCategoryDiffCell(
+  status,
+  bucket,
+  transferNoise = TRANSFER_NOISE_BYTES,
+  rawNoise = RAW_NOISE_BYTES
+) {
   if (status === 'removed') {
     return bucket.transfer.base === 0 ? '-' : `-${formatBytes(bucket.transfer.base)}`;
   }
   const headText = formatBytes(bucket.transfer.head);
-  if (status === 'added' || status === 'baseline-missing' || bucket.transfer.delta === 0) {
+  if (
+    status === 'added' ||
+    status === 'baseline-missing' ||
+    status === 'unchanged' ||
+    bucket.transfer.delta === 0 ||
+    !isBucketSignificant(bucket, transferNoise, rawNoise)
+  ) {
     return headText;
   }
   return `${headText} (${formatSignedBytes(bucket.transfer.delta)})`;
@@ -341,6 +386,9 @@ export function formatMarkdownReport(cmp) {
     } else if (r.status === 'removed') {
       totalCell = '-';
       deltaCell = `🗑️ dihapus (-${formatBytes(r.total.transfer.base)})`;
+    } else if (r.status === 'unchanged') {
+      totalCell = formatBytes(r.total.transfer.head);
+      deltaCell = '0 B';
     } else if (tDelta > 0) {
       totalCell = formatBytes(r.total.transfer.head);
       deltaCell = `${tDelta >= WARN_INCREASE_BYTES ? '⚠️' : '🔺'} ${formatSignedBytes(tDelta)}${pctStr}`;
@@ -360,13 +408,15 @@ export function formatMarkdownReport(cmp) {
     );
   }
 
-  const siteStatus =
-    cmp.site.total.transfer.delta !== 0 || cmp.site.total.raw.delta !== 0 ? 'changed' : 'unchanged';
+  const siteTransferNoise = cmp.noiseFloor?.siteTransferBytes ?? Math.max(64, cmp.routes.length * 16);
+  const siteRawNoise = cmp.noiseFloor?.siteRawBytes ?? Math.max(16, cmp.routes.length * 2 + 8);
+  const siteStatus = summary.hasChanges ? 'changed' : 'unchanged';
   const siteTDelta = cmp.site.total.transfer.delta;
   const siteRawDelta = cmp.site.total.raw.delta;
   const sitePct = formatPct(cmp.site.total.transfer.pct);
-  const siteDeltaCell =
-    siteTDelta > 0
+  const siteDeltaCell = !summary.hasChanges
+    ? '0 B'
+    : siteTDelta > 0
       ? `${siteTDelta >= WARN_INCREASE_BYTES ? '⚠️' : '🔺'} ${formatSignedBytes(siteTDelta)}${sitePct}`
       : siteTDelta < 0
         ? `📉 ${formatSignedBytes(siteTDelta)}${sitePct}`
@@ -375,9 +425,9 @@ export function formatMarkdownReport(cmp) {
           : '0 B';
 
   lines.push(
-    `| **Total build (\`build/\`)** | **${formatBytes(cmp.site.total.transfer.head)}** | **${siteDeltaCell}** | **${formatCategoryDiffCell(siteStatus, cmp.site.html)}** | **${formatCategoryDiffCell(siteStatus, cmp.site.js)}** | **${formatCategoryDiffCell(siteStatus, cmp.site.css)}** | **${formatCategoryDiffCell(siteStatus, cmp.site.assets)}** |`,
+    `| **Total build (\`build/\`)** | **${formatBytes(cmp.site.total.transfer.head)}** | **${siteDeltaCell}** | **${formatCategoryDiffCell(siteStatus, cmp.site.html, siteTransferNoise, siteRawNoise)}** | **${formatCategoryDiffCell(siteStatus, cmp.site.js, siteTransferNoise, siteRawNoise)}** | **${formatCategoryDiffCell(siteStatus, cmp.site.css, siteTransferNoise, siteRawNoise)}** | **${formatCategoryDiffCell(siteStatus, cmp.site.assets, siteTransferNoise, siteRawNoise)}** |`,
     '',
-    `<sub>Transfer = gzip level 9 untuk file teks (HTML/JS/CSS/SVG) + ukuran asli untuk file biner terkompresi (WebP/JPG/PNG/WOFF2). Raw total build: ${formatBytes(cmp.site.total.raw.head)} (${formatSignedBytes(cmp.site.total.raw.delta)}). Base: <code>${safeRef}</code>${baseShort ? ` (${escapeHtml(baseShort)})` : ''}.</sub>`,
+    `<sub>Transfer = gzip level 9 untuk file teks (HTML/JS/CSS/SVG) + ukuran asli untuk file biner terkompresi (WebP/JPG/PNG/WOFF2) (noise <= ${TRANSFER_NOISE_BYTES} B transfer & <= ${RAW_NOISE_BYTES} B raw diabaikan). Raw total build: ${formatBytes(cmp.site.total.raw.head)} (${formatSignedBytes(cmp.site.total.raw.delta)}). Base: <code>${safeRef}</code>${baseShort ? ` (${escapeHtml(baseShort)})` : ''}.</sub>`,
     '</details>',
     ''
   );
