@@ -62,7 +62,7 @@
     <!-- Left: Circular Avatar -->
     <div class="header-left">
       <a href="/" class="avatar-link" aria-label="Home - {SITE.shortName}">
-        <img src={SITE.avatar} alt={SITE.name} width="40" height="40" />
+        <img src={SITE.avatarSmall} alt={SITE.name} width="40" height="40" />
       </a>
     </div>
 

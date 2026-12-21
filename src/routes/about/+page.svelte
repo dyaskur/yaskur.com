@@ -1,6 +1,7 @@
 <script lang="ts">
   import { SITE, EXPERIENCES, EDUCATION, SKILLS, SERVICES, SOCIALS } from '$lib/data/profile';
   import SocialLinks from '$lib/components/SocialLinks.svelte';
+  import ServiceIcon from '$lib/components/ServiceIcon.svelte';
   import Seo from '$lib/components/Seo.svelte';
 
   const personJsonLd = {
@@ -8,7 +9,7 @@
     '@type': 'Person',
     name: SITE.name,
     url: `${SITE.url}/about`,
-    image: SITE.avatar,
+    image: `${SITE.url}${SITE.avatar}`,
     jobTitle: 'Software Engineer & DevOps',
     sameAs: SOCIALS.map((s) => s.url)
   };
@@ -50,7 +51,7 @@
 
       <div class="portrait-col">
         <div class="portrait-card">
-          <img src={SITE.avatar} alt={SITE.name} />
+          <img src={SITE.avatar} alt={SITE.name} width="800" height="1000" />
         </div>
       </div>
     </div>
@@ -118,6 +119,9 @@
     <div class="services-grid">
       {#each SERVICES as service}
         <article class="service-card">
+          <div class="service-icon">
+            <ServiceIcon name={service.icon} />
+          </div>
           <h3>{service.title}</h3>
           <p>{service.description}</p>
         </article>
@@ -302,6 +306,33 @@
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
     padding: 28px 26px;
+    transition: transform var(--transition), border-color var(--transition), box-shadow var(--transition);
+  }
+
+  .service-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--accent-border);
+    box-shadow: var(--shadow-md);
+  }
+
+  .service-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    color: var(--accent);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 18px;
+    transition: background var(--transition), color var(--transition), border-color var(--transition);
+  }
+
+  .service-card:hover .service-icon {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #111214;
   }
 
   .service-card h3 {

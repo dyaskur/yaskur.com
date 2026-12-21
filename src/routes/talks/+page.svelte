@@ -14,7 +14,7 @@
       '@type': 'Place',
       name: talk.location
     },
-    image: talk.poster ? `${SITE.url}${talk.poster}` : SITE.avatar,
+    image: talk.poster ? `${SITE.url}${talk.poster}` : `${SITE.url}${SITE.avatar}`,
     description: talk.description ?? talk.summary,
     organizer: talk.organizer
       ? { '@type': 'Organization', name: talk.organizer }
