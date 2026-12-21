@@ -5,6 +5,7 @@
   import TalksBoard from '$lib/components/TalksBoard.svelte';
   import ServiceIcon from '$lib/components/ServiceIcon.svelte';
   import Seo from '$lib/components/Seo.svelte';
+  import HeroTechGyroscope from '$lib/components/HeroTechGyroscope.svelte';
 
   const personJsonLd = {
     '@context': 'https://schema.org',
@@ -88,6 +89,7 @@
   <div class="hero-bg" style="background-image: url('{SITE.heroBg}');"></div>
   <div class="hero-overlay"></div>
   <div class="hero-grid-pattern" aria-hidden="true"></div>
+  <HeroTechGyroscope mode="gyro" />
 
   <div class="container hero-content">
     <div class="hero-badge">
@@ -117,6 +119,8 @@
         <span>Talks</span>
       </a>
     </div>
+
+    <HeroTechGyroscope mode="dock" />
   </div>
 
   <a href="#intro" class="scroll-indicator" aria-label="Scroll down">
@@ -253,7 +257,7 @@
     overflow: hidden;
     background: #111214;
     color: #ffffff;
-    padding: 120px 0 80px;
+    padding: 90px 0 84px;
   }
 
   .hero-bg {
@@ -287,9 +291,17 @@
 
   .hero-content {
     position: relative;
-    z-index: 2;
+    z-index: 3;
     text-align: center;
     max-width: 820px;
+    pointer-events: none;
+  }
+
+  .hero-badge,
+  .hero-title,
+  .hero-subtitle,
+  .hero-cta {
+    pointer-events: auto;
   }
 
   .hero-badge {
@@ -304,7 +316,7 @@
     font-size: 13px;
     font-weight: 500;
     color: rgba(255, 255, 255, 0.9);
-    margin-bottom: 24px;
+    margin-bottom: 16px;
   }
 
   .pulse-dot {
@@ -326,7 +338,7 @@
     font-size: clamp(2.6rem, 6vw, 4.7rem);
     font-weight: 700;
     letter-spacing: -0.03em;
-    margin-bottom: 18px;
+    margin-bottom: 12px;
     color: #ffffff;
   }
 
@@ -335,7 +347,7 @@
     font-size: clamp(1.3rem, 3vw, 2rem);
     font-weight: 500;
     color: rgba(255, 255, 255, 0.82);
-    margin-bottom: 36px;
+    margin-bottom: 22px;
     min-height: 2.6rem;
     display: inline-flex;
     align-items: center;
@@ -629,6 +641,10 @@
   }
 
   @media (max-width: 640px) {
+    .hero-banner {
+      padding: 96px 0 88px;
+    }
+
     .services-grid {
       grid-template-columns: 1fr;
     }
