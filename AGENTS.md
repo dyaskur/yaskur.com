@@ -15,6 +15,8 @@
 - `npm run build` - build static SSG output to `build/`
 - `npm run preview` - preview `build/` locally
 - `npm run test:e2e` - run Playwright smoke tests and capture screenshots (`BASE_URL` defaults to `http://localhost:4173`)
+- `npm run size` - measure per-page and total `build/` sizes (`scripts/measure-page-sizes.js`)
+- `npm run size:compare` - compare two page size JSON reports and optionally emit Markdown (`scripts/compare-page-sizes.js`)
 
 ## Pull Request Workflow (Mandatory)
 
@@ -22,10 +24,11 @@
 2. **Never push directly to `main`.** Open a Pull Request to `main` for every change.
 3. Every same-repository PR automatically runs `.github/workflows/ci.yml`:
    - Typecheck and SSG build (`npm run check` and `npm run build`)
+   - Per-page build size measurement and base-branch diff (`scripts/measure-page-sizes.js` and `scripts/compare-page-sizes.js`)
    - Netlify Deploy Preview (`https://pr-<N>--dyaskur-com.netlify.app`)
-   - Changed-page detection (`tests/e2e/routes.js`), Playwright smoke tests + screenshots (`mobile`, `desktop`, `tablet`, `desktop-dark`), visual diff against `main`, and a sticky PR comment with preview links, before/after/diff images, and full gallery link (`https://pr-<N>--dyaskur-com-shots.netlify.app/`).
+   - Changed-page detection (`tests/e2e/routes.js`), Playwright smoke tests + screenshots (`mobile`, `desktop`, `tablet`, `desktop-dark`), visual diff against `main`, and a sticky PR comment with preview links, per-page build size deltas, before/after/diff images, and full gallery link (`https://pr-<N>--dyaskur-com-shots.netlify.app/`).
 4. Wait for checks and review the PR preview before merging.
-5. After merging to `main`, production deploys automatically to https://yaskur.com and refreshes the `main` screenshot baseline on https://dyaskur-com-shots.netlify.app/.
+5. After merging to `main`, production deploys automatically to https://yaskur.com and refreshes the `main` screenshot baseline and `page-sizes.json` on https://dyaskur-com-shots.netlify.app/.
 
 ## Commit Messages and PR Titles
 

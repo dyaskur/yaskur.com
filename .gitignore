@@ -11,3 +11,4 @@ shots/
 test-results/
 playwright-report/
 playwright-results*.json
+page-sizes/

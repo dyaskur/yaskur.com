@@ -25,6 +25,7 @@ jobs:
           GIT_DEFAULT_HASH: sha256
         with:
           ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -41,11 +42,99 @@ jobs:
       - name: Build static site (SSG)
         run: npm run build
 
+      - name: Measure per-page build sizes
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p page-sizes
+          node scripts/measure-page-sizes.js build page-sizes/page-sizes.json --commit "${HEAD_SHA}"
+
+      - name: Measure base branch sizes and compute diff
+        if: github.event_name == 'pull_request'
+        env:
+          GIT_DEFAULT_HASH: sha256
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          BASE_DIR="$(mktemp -d)"
+          WORKTREE_DIR="${BASE_DIR}/base"
+          BASE_SHA_FILE="${BASE_DIR}/base-sha"
+          cleanup() {
+            git worktree remove --force "${WORKTREE_DIR}" >/dev/null 2>&1 || true
+            rm -rf "${BASE_DIR}"
+          }
+          trap cleanup EXIT
+
+          run_base() {
+            git fetch --no-tags origin "${BASE_REF}" || return 1
+            BASE_SHA="$(git merge-base FETCH_HEAD HEAD 2>/dev/null || git rev-parse FETCH_HEAD)" || return 1
+            echo "${BASE_SHA}" > "${BASE_SHA_FILE}"
+            git worktree add --detach "${WORKTREE_DIR}" "${BASE_SHA}" || return 1
+            (cd "${WORKTREE_DIR}" && npm ci --prefer-offline --no-audit --no-fund && npm run build) || return 1
+            node scripts/measure-page-sizes.js "${WORKTREE_DIR}/build" page-sizes/page-sizes-base.json --commit "${BASE_SHA}" || return 1
+          }
+
+          if run_base; then
+            BASE_SHA="$(cat "${BASE_SHA_FILE}")"
+            node scripts/compare-page-sizes.js \
+              page-sizes/page-sizes.json \
+              page-sizes/page-sizes-base.json \
+              page-sizes/page-sizes-compare.json \
+              --markdown page-sizes/page-sizes-comment.md \
+              --base-ref "${BASE_REF}" \
+              --base-sha "${BASE_SHA}" \
+              --head-sha "${HEAD_SHA}"
+          else
+            echo "::warning::Could not measure base branch '${BASE_REF}'; falling back to head-only page size summary."
+            node scripts/compare-page-sizes.js \
+              page-sizes/page-sizes.json \
+              "" \
+              page-sizes/page-sizes-compare.json \
+              --markdown page-sizes/page-sizes-comment.md \
+              --base-ref "${BASE_REF}" \
+              --head-sha "${HEAD_SHA}" \
+              --baseline-error "base branch build failed"
+          fi
+
+      - name: Format page size summary (push)
+        if: github.event_name != 'pull_request'
+        env:
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          node scripts/compare-page-sizes.js \
+            page-sizes/page-sizes.json \
+            "" \
+            page-sizes/page-sizes-compare.json \
+            --markdown page-sizes/page-sizes-comment.md \
+            --head-sha "${HEAD_SHA}"
+
+      - name: Write page size job summary
+        if: always()
+        run: |
+          set -euo pipefail
+          if [[ -f page-sizes/page-sizes-comment.md ]]; then
+            {
+              echo "### Per-Page Build Sizes"
+              echo ""
+              cat page-sizes/page-sizes-comment.md
+            } >> "${GITHUB_STEP_SUMMARY}"
+          fi
+
       - name: Upload static build artifact
         uses: actions/upload-artifact@v4
         with:
           name: yaskur-static-site
           path: build/
+          retention-days: 7
+
+      - name: Upload page size metrics artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: yaskur-page-sizes
+          path: page-sizes/
           retention-days: 7
 
   deploy:
@@ -80,6 +169,14 @@ jobs:
         with:
           name: yaskur-static-site
           path: build
+
+      - name: Download page size metrics artifact
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: yaskur-page-sizes
+          path: page-sizes
 
       - name: Deploy build directory to Netlify
         id: netlify
@@ -169,13 +266,19 @@ jobs:
           SHORT_SHA: ${{ steps.netlify.outputs.short_sha }}
         with:
           script: |
+            const fs = require('fs');
             const marker = '<!-- pr-preview-comment -->';
+            let sizeSection = '';
+            try {
+              sizeSection = fs.readFileSync('page-sizes/page-sizes-comment.md', 'utf8').trim();
+            } catch {}
             const body = [
               marker,
               '### Preview & page smoke tests',
               `**Preview:** ${process.env.DEPLOY_URL}`,
               '',
               'Smoke tests and screenshots are running...',
+              ...(sizeSection ? ['', sizeSection] : []),
               '',
               `<sub>Commit ${process.env.SHORT_SHA.slice(0, 7)} · [deploy logs](${process.env.LOGS_URL})</sub>`
             ].join('\n');
@@ -329,6 +432,26 @@ jobs:
         if: always()
         run: node scripts/build-shot-gallery.js shots
 
+      - name: Download page size metrics artifact
+        if: always()
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: yaskur-page-sizes
+          path: page-sizes
+
+      - name: Include page size metrics in gallery output
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p shots
+          if [[ -f page-sizes/page-sizes.json ]]; then
+            cp page-sizes/page-sizes.json shots/page-sizes.json
+          fi
+          if [[ -f page-sizes/page-sizes-compare.json ]]; then
+            cp page-sizes/page-sizes-compare.json shots/page-sizes-compare.json
+          fi
+
       - name: Deploy screenshot gallery to Netlify
         id: publish_shots
         if: always()
@@ -431,6 +554,11 @@ jobs:
             let compare = { shots: {} };
             try {
               compare = JSON.parse(fs.readFileSync('shots/compare.json', 'utf8'));
+            } catch {}
+
+            let sizeSection = '';
+            try {
+              sizeSection = fs.readFileSync('page-sizes/page-sizes-comment.md', 'utf8').trim();
             } catch {}
 
             let changedRoutes = [];
@@ -611,6 +739,7 @@ jobs:
                 : ['', '> ⚠️ Screenshot upload failed; images unavailable.']),
               '',
               `**Halaman:** ${pagesLine}`,
+              ...(sizeSection ? ['', sizeSection] : []),
               '',
               ...movedSection,
               ...sections,
@@ -705,6 +834,21 @@ jobs:
 
       - name: Build baseline gallery
         run: node scripts/build-shot-gallery.js shots
+
+      - name: Download page size metrics artifact
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: yaskur-page-sizes
+          path: page-sizes
+
+      - name: Include page size baseline in gallery output
+        run: |
+          set -euo pipefail
+          mkdir -p shots
+          if [[ -f page-sizes/page-sizes.json ]]; then
+            cp page-sizes/page-sizes.json shots/page-sizes.json
+          fi
 
       - name: Publish baseline to Netlify
         env:
