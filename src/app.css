@@ -3,6 +3,12 @@
    Warm-gold (#C49B66) identity + Zain-inspired floating pill navigation
    ========================================================================== */
 
+@property --orbit-angle {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 0deg;
+}
+
 :root {
   --accent: #c49b66;
   --accent-hover: #b38851;

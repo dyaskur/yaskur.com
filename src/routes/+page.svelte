@@ -5,6 +5,7 @@
   import TalksBoard from '$lib/components/TalksBoard.svelte';
   import ServiceIcon from '$lib/components/ServiceIcon.svelte';
   import Seo from '$lib/components/Seo.svelte';
+  import HeroTechOrbit from '$lib/components/HeroTechOrbit.svelte';
 
   const personJsonLd = {
     '@context': 'https://schema.org',
@@ -88,6 +89,7 @@
   <div class="hero-bg" style="background-image: url('{SITE.heroBg}');"></div>
   <div class="hero-overlay"></div>
   <div class="hero-grid-pattern" aria-hidden="true"></div>
+  <HeroTechOrbit mode="orbit" />
 
   <div class="container hero-content">
     <div class="hero-badge">
@@ -117,6 +119,8 @@
         <span>Talks</span>
       </a>
     </div>
+
+    <HeroTechOrbit mode="marquee" />
   </div>
 
   <a href="#intro" class="scroll-indicator" aria-label="Scroll down">
@@ -253,7 +257,7 @@
     overflow: hidden;
     background: #111214;
     color: #ffffff;
-    padding: 120px 0 80px;
+    padding: 96px 0 88px;
   }
 
   .hero-bg {
@@ -287,9 +291,17 @@
 
   .hero-content {
     position: relative;
-    z-index: 2;
+    z-index: 3;
     text-align: center;
     max-width: 820px;
+    pointer-events: none;
+  }
+
+  .hero-badge,
+  .hero-title,
+  .hero-subtitle,
+  .hero-cta {
+    pointer-events: auto;
   }
 
   .hero-badge {
@@ -629,6 +641,10 @@
   }
 
   @media (max-width: 640px) {
+    .hero-banner {
+      padding: 100px 0 88px;
+    }
+
     .services-grid {
       grid-template-columns: 1fr;
     }
