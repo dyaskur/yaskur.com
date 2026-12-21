@@ -10,10 +10,11 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const CATEGORIES = /** @type {const} */ (['total', 'html', 'js', 'css', 'assets']);
+const DETAIL_CATEGORIES = /** @type {const} */ (['html', 'js', 'css', 'assets']);
 const WARN_INCREASE_BYTES = 25 * 1024;
-// Ignore tiny build-time version hash / gzip entropy jitter across unchanged builds.
-const TRANSFER_NOISE_BYTES = 32;
-const RAW_NOISE_BYTES = 8;
+// Ignore tiny build-time version hash length swings and gzip entropy jitter across unchanged builds.
+const TRANSFER_NOISE_BYTES = 64;
+const RAW_NOISE_BYTES = 32;
 
 /**
  * Determine whether a category bucket delta exceeds the noise floor.
@@ -238,8 +239,8 @@ export function comparePageSizes(headReport, baseReport, options = {}) {
     site[cat] = diffBucket(headReport.site?.[cat], hasBase ? baseReport.site?.[cat] : null);
   }
 
-  const siteTransferNoise = Math.max(64, routeNames.length * 16);
-  const siteRawNoise = Math.max(16, routeNames.length * 2 + 8);
+  const siteTransferNoise = Math.max(128, routeNames.length * 24);
+  const siteRawNoise = Math.max(64, routeNames.length * 8 + 24);
   const siteChanged =
     hasBase &&
     CATEGORIES.some((cat) => isBucketSignificant(site[cat], siteTransferNoise, siteRawNoise));
@@ -403,14 +404,26 @@ export function formatMarkdownReport(cmp) {
       deltaCell = '0 B';
     }
 
+    const anyDetailSignificant =
+      r.status === 'changed' && DETAIL_CATEGORIES.some((cat) => isBucketSignificant(r[cat]));
+    const rTransferNoise = anyDetailSignificant ? TRANSFER_NOISE_BYTES : -1;
+    const rRawNoise = anyDetailSignificant ? RAW_NOISE_BYTES : -1;
+
     lines.push(
-      `| \`${escapeHtml(r.route)}\` (${escapeHtml(r.label)}) | ${totalCell} | ${deltaCell} | ${formatCategoryDiffCell(r.status, r.html)} | ${formatCategoryDiffCell(r.status, r.js)} | ${formatCategoryDiffCell(r.status, r.css)} | ${formatCategoryDiffCell(r.status, r.assets)} |`
+      `| \`${escapeHtml(r.route)}\` (${escapeHtml(r.label)}) | ${totalCell} | ${deltaCell} | ${formatCategoryDiffCell(r.status, r.html, rTransferNoise, rRawNoise)} | ${formatCategoryDiffCell(r.status, r.js, rTransferNoise, rRawNoise)} | ${formatCategoryDiffCell(r.status, r.css, rTransferNoise, rRawNoise)} | ${formatCategoryDiffCell(r.status, r.assets, rTransferNoise, rRawNoise)} |`
     );
   }
 
-  const siteTransferNoise = cmp.noiseFloor?.siteTransferBytes ?? Math.max(64, cmp.routes.length * 16);
-  const siteRawNoise = cmp.noiseFloor?.siteRawBytes ?? Math.max(16, cmp.routes.length * 2 + 8);
+  const siteTransferNoise = cmp.noiseFloor?.siteTransferBytes ?? Math.max(128, cmp.routes.length * 24);
+  const siteRawNoise = cmp.noiseFloor?.siteRawBytes ?? Math.max(64, cmp.routes.length * 8 + 24);
   const siteStatus = summary.hasChanges ? 'changed' : 'unchanged';
+  const anySiteDetailSignificant =
+    siteStatus === 'changed' &&
+    DETAIL_CATEGORIES.some((cat) =>
+      isBucketSignificant(cmp.site[cat], siteTransferNoise, siteRawNoise)
+    );
+  const effSiteTransferNoise = anySiteDetailSignificant ? siteTransferNoise : -1;
+  const effSiteRawNoise = anySiteDetailSignificant ? siteRawNoise : -1;
   const siteTDelta = cmp.site.total.transfer.delta;
   const siteRawDelta = cmp.site.total.raw.delta;
   const sitePct = formatPct(cmp.site.total.transfer.pct);
@@ -425,7 +438,7 @@ export function formatMarkdownReport(cmp) {
           : '0 B';
 
   lines.push(
-    `| **Total build (\`build/\`)** | **${formatBytes(cmp.site.total.transfer.head)}** | **${siteDeltaCell}** | **${formatCategoryDiffCell(siteStatus, cmp.site.html, siteTransferNoise, siteRawNoise)}** | **${formatCategoryDiffCell(siteStatus, cmp.site.js, siteTransferNoise, siteRawNoise)}** | **${formatCategoryDiffCell(siteStatus, cmp.site.css, siteTransferNoise, siteRawNoise)}** | **${formatCategoryDiffCell(siteStatus, cmp.site.assets, siteTransferNoise, siteRawNoise)}** |`,
+    `| **Total build (\`build/\`)** | **${formatBytes(cmp.site.total.transfer.head)}** | **${siteDeltaCell}** | **${formatCategoryDiffCell(siteStatus, cmp.site.html, effSiteTransferNoise, effSiteRawNoise)}** | **${formatCategoryDiffCell(siteStatus, cmp.site.js, effSiteTransferNoise, effSiteRawNoise)}** | **${formatCategoryDiffCell(siteStatus, cmp.site.css, effSiteTransferNoise, effSiteRawNoise)}** | **${formatCategoryDiffCell(siteStatus, cmp.site.assets, effSiteTransferNoise, effSiteRawNoise)}** |`,
     '',
     `<sub>Transfer = gzip level 9 untuk file teks (HTML/JS/CSS/SVG) + ukuran asli untuk file biner terkompresi (WebP/JPG/PNG/WOFF2) (noise <= ${TRANSFER_NOISE_BYTES} B transfer & <= ${RAW_NOISE_BYTES} B raw diabaikan). Raw total build: ${formatBytes(cmp.site.total.raw.head)} (${formatSignedBytes(cmp.site.total.raw.delta)}). Base: <code>${safeRef}</code>${baseShort ? ` (${escapeHtml(baseShort)})` : ''}.</sub>`,
     '</details>',
