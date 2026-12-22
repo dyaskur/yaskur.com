@@ -143,7 +143,7 @@
           I'm <strong>Dyas Yaskur</strong>, a software engineer and DevOps practitioner who turns messy ideas and expensive workflows into clean, reliable software.
         </p>
         <p class="body-text">
-          Over the past 10+ years, I have shipped Google Workspace products for 1M+ users, managed cloud infrastructure, audited production systems, and shared practical engineering insights with developer communities.
+          With 10+ years across full-stack engineering, cloud infrastructure, and security, I help teams ship faster, cut unnecessary SaaS and server costs, and keep production systems rock-solid.
         </p>
 
         <div class="social-wrap">

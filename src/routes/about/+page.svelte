@@ -30,7 +30,7 @@
         <span class="section-eyebrow">About Me</span>
         <h1 class="page-title">I build practical software, keep production calm, and enjoy solving messy problems.</h1>
         <p class="lead-text">
-          I'm <strong>{SITE.name}</strong>, a software engineer and DevOps practitioner with 10+ years of experience turning complex ideas into reliable software. From Google Workspace apps used by over a million people to custom systems that cut real operational costs, I care most about shipping things that genuinely work.
+          I'm <strong>{SITE.name}</strong>, a software engineer and DevOps practitioner with 10+ years of experience turning complex ideas into reliable, production-ready software. Whether it is replacing bloated SaaS tools with custom platforms, scaling high-traffic web apps, or hardening cloud servers, I focus on engineering that delivers measurable results.
         </p>
         <p class="body-text">
           My work spans backend engineering, full-stack web apps, Linux servers, cloud infrastructure, and security audits. Teammates know me as someone with slightly quirky ideas who stays unusually calm when production breaks. I still believe almost every stubborn problem has a clean, practical way out.
