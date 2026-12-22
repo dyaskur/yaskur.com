@@ -102,9 +102,10 @@ export const EXPERIENCES: ExperienceItem[] = [
     highlights: [
       'Design, build, and automate scalable backend services and cloud workflows across AWS IaaS and PaaS infrastructure.',
       'Collaborate and report directly to Engineering Managers across both Indonesia and US engineering teams.',
-      'Apply Clean Code, Test-Driven Development (TDD), and Chain of Responsibility patterns to keep core systems maintainable and resilient.'
+      'Apply Clean Code, Test-Driven Development (TDD), and Chain of Responsibility patterns to keep core systems maintainable and resilient.',
+      'Leverage AI tools to maximize engineering productivity and share practical AI knowledge across teams to improve day-to-day workflows.'
     ],
-    stack: ['Python', 'PHP', 'JavaScript', 'Redis', 'OpenSearch', 'Apache Solr', 'AWS', 'TDD']
+    stack: ['Python', 'PHP', 'JavaScript', 'Redis', 'OpenSearch', 'Apache Solr', 'AWS', 'TDD', 'AI Workflows']
   },
   {
     role: 'Software & Infrastructure Engineer',
