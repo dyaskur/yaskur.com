@@ -140,7 +140,7 @@
         <span class="section-eyebrow">About Me</span>
         <h2 class="section-title section-title-left">Pragmatic Engineer, Lifelong Builder</h2>
         <p class="lead-text">
-          I'm <strong>Dyas Yaskur</strong>, a Yogyakarta-based software engineer and DevOps practitioner who turns messy ideas and expensive workflows into clean, reliable software.
+          I'm <strong>Dyas Yaskur</strong>, a software engineer and DevOps practitioner who turns messy ideas and expensive workflows into clean, reliable software.
         </p>
         <p class="body-text">
           Over the past 10+ years, I have shipped Google Workspace products for 1M+ users, managed cloud infrastructure, audited production systems, and shared practical engineering insights with developer communities.

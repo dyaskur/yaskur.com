@@ -17,7 +17,7 @@
 
 <Seo
   title="About - {SITE.shortName}"
-  description="About {SITE.name}, a Yogyakarta-based software engineer and DevOps practitioner with 10+ years of experience building web systems and cloud infrastructure."
+  description="About {SITE.name}, a software engineer and DevOps practitioner with 10+ years of experience building web systems and cloud infrastructure."
   path="/about"
   type="profile"
   jsonLd={personJsonLd}
@@ -30,13 +30,13 @@
         <span class="section-eyebrow">About Me</span>
         <h1 class="page-title">I build practical software, keep production calm, and enjoy solving messy problems.</h1>
         <p class="lead-text">
-          I'm <strong>{SITE.name}</strong> (Dyas), a software engineer and DevOps practitioner based in Yogyakarta with 10+ years of experience turning complex ideas into reliable software. From Google Workspace apps used by over a million people to custom systems that cut real operational costs, I care most about shipping things that genuinely work.
+          I'm <strong>{SITE.name}</strong>, a software engineer and DevOps practitioner with 10+ years of experience turning complex ideas into reliable software. From Google Workspace apps used by over a million people to custom systems that cut real operational costs, I care most about shipping things that genuinely work.
         </p>
         <p class="body-text">
           My work spans backend engineering, full-stack web apps, Linux servers, cloud infrastructure, and security audits. Teammates know me as someone with slightly quirky ideas who stays unusually calm when production breaks. I still believe almost every stubborn problem has a clean, practical way out.
         </p>
         <p class="body-text">
-          Outside client and company work, I build open-source tools like AICSbench, make apps for my own family (including Robaca, which helped my child learn to read), share notes with developer communities around Yogyakarta, and spend time with my pets.
+          Outside client and company work, I build open-source tools like AICSbench, make apps for my own family (including Robaca, which helped my child learn to read), share notes with developer communities, and spend time with my pets.
         </p>
 
         <div class="about-meta">
