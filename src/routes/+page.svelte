@@ -138,12 +138,12 @@
 
       <div>
         <span class="section-eyebrow">About Me</span>
-        <h2 class="section-title section-title-left">I Am a Web Addict</h2>
+        <h2 class="section-title section-title-left">Pragmatic Engineer, Lifelong Builder</h2>
         <p class="lead-text">
-          I am <strong>Dyas Yaskur</strong>, a quirky person with hilarious thoughts of things that are weird and strange, yet funny. Able to work under pressure without showing the pressure. Fast learner, ready for new challenges, and I believe every problem has its solution waiting to be solved.
+          I'm <strong>Dyas Yaskur</strong>, a Yogyakarta-based software engineer and DevOps practitioner who turns messy ideas and expensive workflows into clean, reliable software.
         </p>
         <p class="body-text">
-          Based in Yogyakarta, Indonesia. I build scalable web platforms, manage cloud infrastructure, and love sharing practical engineering insights with developer communities.
+          Over the past 10+ years, I have shipped Google Workspace products for 1M+ users, managed cloud infrastructure, audited production systems, and shared practical engineering insights with developer communities.
         </p>
 
         <div class="social-wrap">

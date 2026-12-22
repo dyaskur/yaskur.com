@@ -17,7 +17,7 @@
 
 <Seo
   title="About - {SITE.shortName}"
-  description="About {SITE.name}, Software Engineer, Web Developer, DevOps & System Administrator in Yogyakarta."
+  description="About {SITE.name}, a Yogyakarta-based software engineer and DevOps practitioner with 10+ years of experience building web systems and cloud infrastructure."
   path="/about"
   type="profile"
   jsonLd={personJsonLd}
@@ -28,16 +28,20 @@
     <div class="about-hero">
       <div>
         <span class="section-eyebrow">About Me</span>
-        <h1 class="page-title">I'm {SITE.name}. I live in Yogyakarta, building reliable web systems.</h1>
+        <h1 class="page-title">I build practical software, keep production calm, and enjoy solving messy problems.</h1>
         <p class="lead-text">
-          I am <strong>Dyas Yaskur</strong>, a quirky person with hilarious thoughts of things that are weird and strange, yet funny. Able to work under pressure without showing the pressure. Fast learner, ready for new challenges, and I believe every problem has its solution waiting to be solved.
+          I'm <strong>{SITE.name}</strong> (Dyas), a software engineer and DevOps practitioner based in Yogyakarta with 10+ years of experience turning complex ideas into reliable software. From Google Workspace apps used by over a million people to custom systems that cut real operational costs, I care most about shipping things that genuinely work.
         </p>
         <p class="body-text">
-          Over the past 10+ years, I have worked across backend engineering, full-stack web development, Linux server administration, DevOps automation, and security auditing for companies and digital teams.
+          My work spans backend engineering, full-stack web apps, Linux servers, cloud infrastructure, and security audits. Teammates know me as someone with slightly quirky ideas who stays unusually calm when production breaks. I still believe almost every stubborn problem has a clean, practical way out.
+        </p>
+        <p class="body-text">
+          Outside client and company work, I build open-source tools like AICSbench, make apps for my own family (including Robaca, which helped my child learn to read), share notes with developer communities around Yogyakarta, and spend time with my pets.
         </p>
 
         <div class="about-meta">
           <span class="meta-chip">{SITE.location}</span>
+          <span class="meta-chip">10+ Years Experience</span>
           <span class="meta-chip">Software Engineer &amp; DevOps</span>
         </div>
 
@@ -150,13 +154,14 @@
   .body-text {
     font-size: 15px;
     color: var(--text-muted);
-    margin-bottom: 22px;
+    margin-bottom: 14px;
   }
 
   .about-meta {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
+    margin-top: 22px;
     margin-bottom: 22px;
   }
 

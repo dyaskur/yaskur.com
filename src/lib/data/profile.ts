@@ -113,37 +113,37 @@ export const SERVICES: ServiceItem[] = [
     icon: 'laptop',
     title: 'Web Development',
     description:
-      '10+ years of experience building scalable, reliable websites and web applications for dozens of clients and companies.'
+      '10+ years of building fast, maintainable websites, custom web platforms, and workflow automation for clients and teams.'
   },
   {
     icon: 'speed',
     title: 'Web Optimization',
     description:
-      'Maximize your website speed, Core Web Vitals, and technical SEO so your pages load fast and rank stronger.'
+      'Improving page speed, Core Web Vitals, and technical SEO so your site feels snappy and performs better in search.'
   },
   {
     icon: 'bulb',
     title: 'Web & Apps Consultation',
     description:
-      'Facing architectural bottlenecks or scaling challenges? Reach out. Insha Allah I can help craft the right solution.'
+      "Dealing with scaling bottlenecks, architecture choices, or costly SaaS workflows? Let's map out a pragmatic path forward."
   },
   {
     icon: 'server',
     title: 'Server Management',
     description:
-      'Insha Allah, I handle Linux servers and cloud infrastructure across AWS, GCP, DigitalOcean, Vultr, and more.'
+      'Hands-on Linux and cloud infrastructure management across AWS, GCP, DigitalOcean, Vultr, and self-hosted setups.'
   },
   {
     icon: 'cloud',
     title: 'Server Monitoring',
     description:
-      'Proactive server security, observability, and 99%+ uptime assurance backed by clear SLA commitment.'
+      'Proactive uptime monitoring, observability, and incident readiness to keep your production services online and predictable.'
   },
   {
     icon: 'shield',
     title: 'Whitehat Security Audit',
     description:
-      'Ethical vulnerability assessment, server hardening, and web application security reviews to keep your systems safe.'
+      'Ethical vulnerability assessments, server hardening, and web application reviews to catch risks before they become incidents.'
   }
 ];
 
