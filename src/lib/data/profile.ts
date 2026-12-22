@@ -1,6 +1,11 @@
 export interface ExperienceItem {
   role: string;
   company: string;
+  period?: string;
+  location?: string;
+  summary: string;
+  highlights: string[];
+  stack: string[];
 }
 
 export interface EducationItem {
@@ -89,10 +94,79 @@ export const SOCIALS = [
 ] as const;
 
 export const EXPERIENCES: ExperienceItem[] = [
-  { role: 'Software Engineer', company: 'RedAwning.com, Inc.' },
-  { role: 'Software Engineer', company: 'PT Hier Digital' },
-  { role: 'Backend Developer', company: 'Stockbit Pte Ltd' },
-  { role: 'PHP Developer', company: 'PT. Software Seni Indonesia' }
+  {
+    role: 'Software Engineer',
+    company: 'RedAwning.com, Inc.',
+    summary:
+      'Building and automating efficient, flexible, and fault-tolerant software and cloud infrastructure for a global online travel agency that connects travelers with vacation homes worldwide.',
+    highlights: [
+      'Design, build, and automate scalable backend services and cloud workflows across AWS IaaS and PaaS infrastructure.',
+      'Collaborate and report directly to Engineering Managers across both Indonesia and US engineering teams.',
+      'Apply Clean Code, Test-Driven Development (TDD), and Chain of Responsibility patterns to keep core systems maintainable and resilient.'
+    ],
+    stack: ['Python', 'PHP', 'JavaScript', 'Redis', 'OpenSearch', 'Apache Solr', 'AWS', 'TDD']
+  },
+  {
+    role: 'Software & Infrastructure Engineer',
+    company: 'PT Hier Digital',
+    summary:
+      'Held a dual role spanning full-stack software development, technical mentorship, CI/CD delivery, and cloud server operations across high-scale client platforms.',
+    highlights: [
+      'Built a high-volume email platform sending millions of emails monthly with real-time delivery, open, click, bounce, and complaint analytics.',
+      'Engineered production platforms at scale, including an e-commerce system serving 300k+ users and a B2B exhibitions platform handling up to 75k visitors per event.',
+      'Designed relational database architectures (ERD) and provided technical guidance and mentorship to software developers.',
+      'Owned application deployments, CI/CD pipelines (Jenkins, CircleCI, GitHub Actions), and Linux/cloud server setup, monitoring, and performance tuning.'
+    ],
+    stack: [
+      'PHP',
+      'Go',
+      'JavaScript',
+      'Bash',
+      'Laravel',
+      'Express.js',
+      'Vue.js',
+      'MySQL',
+      'PostgreSQL',
+      'Redis',
+      'AWS',
+      'GCP',
+      'CI/CD'
+    ]
+  },
+  {
+    role: 'Backend Developer',
+    company: 'Stockbit Pte Ltd',
+    summary:
+      'Built new backend API features, search pipelines, and real-time data integrations for the company web platform.',
+    highlights: [
+      'Built and updated backend APIs for new product features on a customized CodeIgniter stack running on AWS EC2.',
+      'Migrated real-time data streaming pipelines from Apache Kafka to AWS Kinesis.',
+      'Exported data from MySQL to Elasticsearch and authored search queries to power fast platform lookups.',
+      'Updated interactive charting features using Chart.js and resolved production bugs.'
+    ],
+    stack: [
+      'PHP',
+      'CodeIgniter',
+      'MySQL',
+      'Elasticsearch',
+      'Redis',
+      'AWS Kinesis',
+      'Apache Kafka',
+      'AWS EC2',
+      'Chart.js'
+    ]
+  },
+  {
+    role: 'PHP Developer',
+    company: 'PT. Software Seni Indonesia',
+    summary:
+      'Developed and maintained client websites and web applications using PHP frameworks and WordPress CMS.',
+    highlights: [
+      'Built and maintained custom web applications with CodeIgniter and Yii2.',
+      'Developed, customized, and supported production websites on WordPress.'
+    ],
+    stack: ['PHP', 'CodeIgniter', 'Yii2', 'WordPress']
+  }
 ];
 
 export const EDUCATION: EducationItem[] = [
