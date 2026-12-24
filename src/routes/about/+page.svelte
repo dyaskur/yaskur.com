@@ -17,7 +17,7 @@
 
 <Seo
   title="About - {SITE.shortName}"
-  description="About {SITE.name}, Software Engineer, Web Developer, DevOps & System Administrator in Yogyakarta."
+  description="About {SITE.name}, a software engineer and DevOps practitioner with 10+ years of experience building web systems and cloud infrastructure."
   path="/about"
   type="profile"
   jsonLd={personJsonLd}
@@ -28,16 +28,20 @@
     <div class="about-hero">
       <div>
         <span class="section-eyebrow">About Me</span>
-        <h1 class="page-title">I'm {SITE.name}. I live in Yogyakarta, building reliable web systems.</h1>
+        <h1 class="page-title">I build practical software, keep production calm, and enjoy solving messy problems.</h1>
         <p class="lead-text">
-          I am <strong>Dyas Yaskur</strong>, a quirky person with hilarious thoughts of things that are weird and strange, yet funny. Able to work under pressure without showing the pressure. Fast learner, ready for new challenges, and I believe every problem has its solution waiting to be solved.
+          I'm <strong>{SITE.name}</strong>, a software engineer and DevOps practitioner with 10+ years of experience turning complex ideas into reliable, production-ready software. Whether it is replacing bloated SaaS tools with custom platforms, scaling high-traffic web apps, or hardening cloud servers, I focus on engineering that delivers measurable results.
         </p>
         <p class="body-text">
-          Over the past 10+ years, I have worked across backend engineering, full-stack web development, Linux server administration, DevOps automation, and security auditing for companies and digital teams.
+          My work spans backend engineering, full-stack web apps, Linux servers, cloud infrastructure, and security audits. Teammates know me as someone with slightly quirky ideas who stays unusually calm when production breaks. I still believe almost every stubborn problem has a clean, practical way out.
+        </p>
+        <p class="body-text">
+          Outside client and company work, I build open-source tools like AICSbench, make apps for my own family (including Robaca, which helped my child learn to read), share notes with developer communities, and spend time with my pets.
         </p>
 
         <div class="about-meta">
           <span class="meta-chip">{SITE.location}</span>
+          <span class="meta-chip">10+ Years Experience</span>
           <span class="meta-chip">Software Engineer &amp; DevOps</span>
         </div>
 
@@ -65,13 +69,41 @@
 
   <div class="container band-inner">
     <div class="resume-grid">
-      <div class="resume-card">
+      <div class="resume-card resume-experience">
         <h3>Experience</h3>
-        <ul class="timeline-list">
+        <ul class="exp-timeline">
           {#each EXPERIENCES as exp}
-            <li>
-              <h4>{exp.role}</h4>
-              <p>{exp.company}</p>
+            <li class="exp-item">
+              <div class="exp-header">
+                <div>
+                  <h4>{exp.role}</h4>
+                  <p class="exp-company">{exp.company}</p>
+                </div>
+                {#if exp.period || exp.location}
+                  <div class="exp-meta mono">
+                    {#if exp.period}<span>{exp.period}</span>{/if}
+                    {#if exp.location}<span>{exp.location}</span>{/if}
+                  </div>
+                {/if}
+              </div>
+
+              <p class="exp-summary">{exp.summary}</p>
+
+              {#if exp.highlights.length > 0}
+                <ul class="exp-highlights">
+                  {#each exp.highlights as item}
+                    <li>{item}</li>
+                  {/each}
+                </ul>
+              {/if}
+
+              {#if exp.stack.length > 0}
+                <div class="exp-stack" aria-label="Technologies used">
+                  {#each exp.stack as tech}
+                    <span class="exp-tag">{tech}</span>
+                  {/each}
+                </div>
+              {/if}
             </li>
           {/each}
         </ul>
@@ -150,13 +182,14 @@
   .body-text {
     font-size: 15px;
     color: var(--text-muted);
-    margin-bottom: 22px;
+    margin-bottom: 14px;
   }
 
   .about-meta {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
+    margin-top: 22px;
     margin-bottom: 22px;
   }
 
@@ -197,8 +230,136 @@
 
   .resume-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr 1.3fr;
+    grid-template-columns: 1fr 1.2fr;
     gap: 24px;
+  }
+
+  .resume-experience {
+    grid-column: 1 / -1;
+  }
+
+  .exp-timeline {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    position: relative;
+    padding-left: 24px;
+  }
+
+  .exp-timeline::before {
+    content: '';
+    position: absolute;
+    left: 5px;
+    top: 8px;
+    bottom: 8px;
+    width: 1px;
+    background: rgba(196, 155, 102, 0.32);
+  }
+
+  .exp-item {
+    position: relative;
+    padding-bottom: 28px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .exp-item:last-child {
+    padding-bottom: 0;
+    border-bottom: none;
+  }
+
+  .exp-item::before {
+    content: '';
+    position: absolute;
+    left: -24px;
+    top: 6px;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 4px rgba(196, 155, 102, 0.16);
+  }
+
+  .exp-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin-bottom: 10px;
+  }
+
+  .exp-header h4 {
+    font-size: 18px;
+    font-weight: 700;
+    color: #ffffff;
+    margin-bottom: 3px;
+  }
+
+  .exp-company {
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  .exp-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    font-size: 12px;
+    color: #9aa0ae;
+  }
+
+  .exp-summary {
+    font-size: 14.5px;
+    color: #d4d7df;
+    line-height: 1.65;
+    max-width: 78ch;
+    margin-bottom: 12px;
+  }
+
+  .exp-highlights {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin-bottom: 16px;
+  }
+
+  .exp-highlights li {
+    position: relative;
+    padding-left: 16px;
+    font-size: 14px;
+    color: #b2b7c3;
+    line-height: 1.6;
+    max-width: 78ch;
+  }
+
+  .exp-highlights li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 9px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: rgba(196, 155, 102, 0.85);
+  }
+
+  .exp-stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+
+  .exp-tag {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    color: #d4d7df;
   }
 
   .resume-card {
@@ -364,6 +525,18 @@
   }
 
   @media (max-width: 640px) {
+    .resume-card {
+      padding: 24px 20px;
+    }
+
+    .exp-timeline {
+      padding-left: 20px;
+    }
+
+    .exp-item::before {
+      left: -20px;
+    }
+
     .services-grid {
       grid-template-columns: 1fr;
     }
